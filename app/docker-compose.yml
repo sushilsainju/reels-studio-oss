@@ -1,5 +1,7 @@
 # Everything on one host: Postgres, the web app and the render worker, sharing /data for files.
-# Usage: cp .env.example .env  (fill in BETTER_AUTH_SECRET, BETTER_AUTH_URL and API keys), then: docker compose up -d --build
+# Usage: cp .env.example .env  (fill in BETTER_AUTH_SECRET, BETTER_AUTH_URL and API keys), then either
+#   docker compose pull && docker compose up -d     (the image GitHub Actions builds on every push to main)
+#   docker compose up -d --build                    (build it on this machine)
 services:
   db:
     image: postgres:16-alpine
@@ -14,6 +16,7 @@ services:
     restart: unless-stopped
 
   web:
+    image: ghcr.io/sushilsainju/reels-studio:${REELS_IMAGE_TAG:-latest}
     build: .
     env_file: .env
     environment:
@@ -26,6 +29,7 @@ services:
     restart: unless-stopped
 
   worker:
+    image: ghcr.io/sushilsainju/reels-studio:${REELS_IMAGE_TAG:-latest}
     build: .
     env_file: .env
     environment:
