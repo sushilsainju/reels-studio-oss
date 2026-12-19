@@ -15,7 +15,8 @@ export default async function ProjectsPage() {
   if (!user) redirect("/login");
   const rows = await db.select({
     id: project.id, title: project.title, updatedAt: project.updatedAt, settings: project.settings,
-    poster: sql<string | null>`(select poster_key from ${render} r where r.project_id = ${project.id} and r.status = 'done' order by r.created_at desc limit 1)`,
+    // Drizzle prints ${project.id} as a bare "id" inside a select, which the subquery would read as r.id: name the table.
+    poster: sql<string | null>`(select poster_key from ${render} r where r.project_id = ${project}.${sql.identifier("id")} and r.status = 'done' order by r.created_at desc limit 1)`,
   }).from(project).where(eq(project.userId, user.id)).orderBy(desc(project.updatedAt)).limit(200);
   const items = await Promise.all(rows.map(async (r) => ({ ...r, posterUrl: r.poster ? await storage.url(r.poster) : null })));
 
