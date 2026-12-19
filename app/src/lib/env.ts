@@ -20,6 +20,12 @@ export const env = {
     prefix: process.env.S3_PREFIX ?? "",
   },
 
+  mail: {
+    driver: (process.env.MAIL_DRIVER === "ses" ? "ses" : "log") as "log" | "ses",
+    from: process.env.MAIL_FROM || "Reels Studio <no-reply@localhost>",
+    region: process.env.AWS_REGION || "us-east-1",
+  },
+
   templatesDir: path.join(/* turbopackIgnore: true */ root, "templates"),
   lemoHome,
   pythonBin: process.env.PYTHON_BIN ?? path.join(lemoHome, ".venv", "bin", "python"),
