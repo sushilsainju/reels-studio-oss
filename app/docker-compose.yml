@@ -1,0 +1,42 @@
+# Everything on one host: Postgres, the web app and the render worker, sharing /data for files.
+# Usage: cp .env.example .env  (fill in BETTER_AUTH_SECRET, BETTER_AUTH_URL and API keys), then: docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: reels
+      POSTGRES_DB: reels
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres:reels@db:5432/reels
+    command: sh -c "npx drizzle-kit push --force && npm run start"
+    ports: ["3000:3000"]
+    volumes: [data:/data]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres:reels@db:5432/reels
+    command: npm run worker
+    volumes: [data:/data]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    # Director mode runs Claude Code with shell access inside this container: keep it isolated, no host mounts.
+
+volumes:
+  pgdata:
+  data:

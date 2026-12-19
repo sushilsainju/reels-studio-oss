@@ -1,0 +1,5 @@
+.DS_Store
+**/.cache/
+# Rendered output: rebuilt by each film's build.sh
+films/*/out/
+films/*/*.mp4

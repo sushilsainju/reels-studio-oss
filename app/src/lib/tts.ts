@@ -1,0 +1,127 @@
+import { createHash } from "node:crypto";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { env } from "./env";
+import { HttpError } from "./http-error";
+import { normalizeSpeech, probeDuration, run } from "./media";
+import type { VoiceRef } from "./script";
+import { storage } from "./storage";
+import { findVoice, providerAvailable } from "./voices";
+
+export type Line = { id: string; text: string };
+export type VoicedLine = { file: string; duration: number; key: string };
+
+const hashOf = (v: VoiceRef, text: string) =>
+  createHash("sha1").update(JSON.stringify([v.provider, v.id, Number(v.rate.toFixed(2)), text.trim()])).digest("hex").slice(0, 24);
+export const cacheKey = (v: VoiceRef, text: string) => `cache/tts/${v.provider}/${hashOf(v, text)}.wav`;
+
+/**
+ * Voices each line once and caches the result in storage, so editing one scene only re-voices that scene.
+ * Writes <outDir>/<line.id>.wav (24 kHz mono, silence trimmed) and returns its duration.
+ */
+export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string, opts: { cacheOnly?: boolean } = {}): Promise<Record<string, VoicedLine>> {
+  if (!findVoice(voice)) throw new HttpError(400, `Unknown voice ${voice.provider}/${voice.id}.`);
+  const avail = providerAvailable(voice.provider);
+  if (!avail.ok) throw new HttpError(400, `That voice is not available on this server: ${avail.reason}.`);
+  await mkdir(outDir, { recursive: true });
+
+  const result: Record<string, VoicedLine> = {};
+  const missing: { line: Line; hash: string; key: string }[] = [];
+  for (const line of lines) {
+    const key = cacheKey(voice, line.text);
+    const file = path.join(outDir, `${line.id}.wav`);
+    if (await storage.exists(key)) {
+      await storage.getToFile(key, file);
+      result[line.id] = { file, duration: await probeDuration(file), key };
+    } else {
+      missing.push({ line, hash: hashOf(voice, line.text), key });
+    }
+  }
+  if (missing.length === 0 || opts.cacheOnly) return result;
+
+  const tmp = await mkdtemp(path.join(os.tmpdir(), "reels-tts-"));
+  try {
+    await synthesize(voice, missing.map((m) => ({ id: m.hash, text: m.line.text })), tmp);
+    for (const m of missing) {
+      const made = path.join(tmp, `${m.hash}.wav`);
+      await storage.putFile(m.key, made, "audio/wav");
+      const file = path.join(outDir, `${m.line.id}.wav`);
+      await copyFile(made, file);
+      result[m.line.id] = { file, duration: await probeDuration(file), key: m.key };
+    }
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
+  return result;
+}
+
+async function synthesize(voice: VoiceRef, lines: Line[], dir: string) {
+  if (voice.provider === "edge" || voice.provider === "kokoro") return synthLemo(voice, lines, dir);
+  for (const line of lines) {
+    const raw = path.join(dir, `${line.id}.raw`);
+    const fmt = voice.provider === "gemini" ? await geminiTts(voice, line.text, raw) : await openaiTts(voice, line.text, raw);
+    const decoded = path.join(dir, `${line.id}.dec.wav`);
+    const args = fmt.pcmRate ? ["-f", "s16le", "-ar", String(fmt.pcmRate), "-ac", "1", "-i", raw] : ["-i", raw];
+    const tempo = Math.abs(voice.rate - 1) > 0.01 ? ["-af", `atempo=${voice.rate.toFixed(2)}`] : [];
+    await run(env.ffmpeg, ["-y", "-v", "error", ...args, ...tempo, decoded]);
+    await normalizeSpeech(decoded, path.join(dir, `${line.id}.wav`));
+  }
+}
+
+/** Microsoft neural voices (edge-tts) and Kokoro, through Lemo-Opuscar's own voice scripts. */
+async function synthLemo(voice: VoiceRef, lines: Line[], dir: string) {
+  const json = path.join(dir, "lines.json");
+  const pct = Math.round((voice.rate - 1) * 100);
+  const items = lines.map((l) =>
+    voice.provider === "edge"
+      ? { id: l.id, text: l.text, voice: voice.id, rate: `${pct >= 0 ? "+" : ""}${pct}%` }
+      : { id: l.id, text: l.text, voice: voice.id, speed: Number((0.95 * voice.rate).toFixed(2)), lang: voice.id.startsWith("b") ? "en-gb" : "en-us" },
+  );
+  await writeFile(json, JSON.stringify(items, null, 1));
+  const script = path.join("core", "tts", voice.provider === "edge" ? "tts_zh.py" : "tts.py");
+  const out = path.join(dir, "out");
+  try {
+    await run(env.pythonBin, [script, json, out], { cwd: env.lemoHome, timeoutMs: 10 * 60_000 });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/could not reach|network/i.test(msg)) throw new HttpError(502, "Could not reach Microsoft's speech service. Check the server's internet connection.");
+    throw new HttpError(500, `Voice generation failed: ${msg.slice(-400)}`);
+  }
+  for (const l of lines) await copyFile(path.join(out, `${l.id}.wav`), path.join(dir, `${l.id}.wav`));
+}
+
+async function geminiTts(voice: VoiceRef, text: string, rawFile: string): Promise<{ pcmRate?: number }> {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.models.geminiTts)}:generateContent`, {
+    method: "POST",
+    headers: { "x-goog-api-key": env.keys.gemini, "content-type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text }] }],
+      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice.id } } } },
+    }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  const body = await r.text();
+  if (r.status === 429) throw new HttpError(429, "Gemini TTS quota reached for today. Try another voice or come back later.");
+  if (!r.ok) throw new HttpError(502, `Gemini TTS returned ${r.status}: ${body.slice(0, 300)}`);
+  const j = JSON.parse(body);
+  const part = (j.candidates?.[0]?.content?.parts ?? []).find((p: { inlineData?: unknown }) => p.inlineData);
+  if (!part) throw new HttpError(502, "Gemini TTS returned no audio.");
+  const bytes = Buffer.from(part.inlineData.data, "base64");
+  await writeFile(rawFile, bytes);
+  const mime: string = part.inlineData.mimeType ?? "";
+  if (bytes.subarray(0, 4).toString() === "RIFF" || /wav/i.test(mime)) return {};
+  return { pcmRate: Number(/rate=(\d+)/.exec(mime)?.[1] ?? 24000) };
+}
+
+async function openaiTts(voice: VoiceRef, text: string, rawFile: string): Promise<{ pcmRate?: number }> {
+  const r = await fetch("https://api.openai.com/v1/audio/speech", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.keys.openai}`, "content-type": "application/json" },
+    body: JSON.stringify({ model: env.models.openaiTts, voice: voice.id, input: text, response_format: "wav" }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!r.ok) throw new HttpError(502, `OpenAI TTS returned ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  await writeFile(rawFile, Buffer.from(await r.arrayBuffer()));
+  return {};
+}

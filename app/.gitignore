@@ -1,0 +1,9 @@
+node_modules/
+.next/
+data/
+.env
+.env*.local
+templates/_fonts/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store

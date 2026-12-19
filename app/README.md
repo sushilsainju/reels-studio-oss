@@ -1,0 +1,62 @@
+# Reels Studio
+
+A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or English.
+
+- **Script:** type it scene by scene, or generate it with Claude, OpenAI, Gemini or a local Ollama model. Every scene has narration, an on-screen heading, a highlight word, up to 4 labels and optional subtitle text.
+- **Timeline:** see each scene on the clock, voice scenes one by one or all at once, and play the whole voice-over.
+- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English; free), Kokoro (English, offline, free), Gemini TTS and OpenAI TTS (with API keys). Every voice has a sample button.
+- **Styles:** three built-in templates that render in 1–3 minutes (Paper Steps, Bold Captions, Diya Glow), and Director mode: Claude Code directs a custom film in any of the 100 Lemo-Opuscar styles (30–60 minutes).
+- **Output:** 9:16, 1:1 or 16:9 MP4 at 30 fps with music, loudness set to −14 LUFS, burned-in captions, an `.srt` file and a poster image.
+- **Accounts:** email and password sign-in; every user sees only their own reels.
+
+## Run it on the Mac
+
+The app expects the Lemo-Opuscar library next to it (`../lemo-opuscar`, already set up by the Reels folder's `setup-mac.sh`), because the free voices run through its voice tools.
+
+```sh
+sh ~/Documents/Work/Stock/Reels/app/scripts/setup-mac.sh   # once: Postgres, packages, browser, database tables
+cd ~/Documents/Work/Stock/Reels/app && npm run dev:all      # web app + render worker
+```
+
+Open http://localhost:3000, create an account, and press **New reel**. To offer AI script writing, put one or more keys in `.env.local` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OLLAMA_BASE_URL=http://localhost:11434`) and restart.
+
+## How it works
+
+```
+browser ── Next.js (pages + API routes) ── Postgres (users, projects, renders = the job queue)
+                                    │
+                                    └── storage (local disk or S3): videos, posters, subtitles, cached voice takes
+render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOCKED)
+   template mode: voice each scene (cached) → timeline → headless Chrome draws templates/<style> frame by frame
+                  → ffmpeg H.264 → original music bed ducked under the voice → −14 LUFS → MP4 + SRT + poster
+   director mode: voice each scene → BRIEF.md → `claude -p` with Lemo-Opuscar → upload the film
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/app` | Pages (`/projects`, `/projects/[id]` editor) and API routes |
+| `src/components/editor` | Script, timeline, voice, style and render panels |
+| `src/lib` | Database schema (Drizzle), auth (Better Auth), LLM and TTS providers, storage, timeline |
+| `src/worker` | Job queue, template renderer, music synthesis, Director mode |
+| `templates/<id>` | One canvas template per style: `style.json`, `index.html`, `main.js` |
+
+### Adding a template
+
+Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`, `music`: `plucks`, `pulse` or `drone`, `scriptHint`) and `main.js`. The page gets `window.REEL` (size, duration, scenes with their times and word timings) and calls `Reel.start(draw, fonts)`; `draw(t)` must always draw the same frame for the same `t`. Preview it by opening the folder through `npm run stills -- <id> 2 5 8`, which writes frames to `/tmp/t/`. For captions use `Reel.chunkAt(scene, t, maxChars)`: it breaks at sentence ends like the SRT does (`npm run check:captions`). Add a 360×640 preview at `public/styles/<id>.jpg`.
+
+## Hosting it for other people
+
+`docker compose up -d --build` runs Postgres, the web app and the worker on one server (copy `.env.example` to `.env` first and set `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and your keys). For more than one server:
+
+- Use a managed Postgres and `STORAGE_DRIVER=s3` so the web app and workers share files.
+- Run as many template workers as you need (`RENDER_CONCURRENCY` per worker); each render takes about one CPU core for 20–60 seconds.
+- Run Director workers separately, each in its own container with no host mounts: Claude Code gets shell access there, and every film costs Anthropic API credits. Limit who can use it with `DIRECTOR_ALLOWED_EMAILS`.
+- Set `SIGNUP_ENABLED=0` for invite-only, and put the app behind HTTPS.
+
+## Not done yet
+
+- Rate limits are kept in memory, so they apply per web server; move them to the database or Redis when running several.
+- No email verification, password reset, payments or usage credits.
+- Word timings are spread by word length, not measured; forced alignment (WhisperX) would sync captions exactly.
+- Microsoft's voices go through edge-tts, an unofficial client: check Microsoft's terms before selling videos made with them, or switch to Azure Speech with a key.
+- Posting to Facebook, Instagram, YouTube and TikTok is not built yet.

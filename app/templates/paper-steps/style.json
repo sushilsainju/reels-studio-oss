@@ -1,0 +1,8 @@
+{
+  "id": "paper-steps",
+  "name": "Paper Steps",
+  "category": "Explainers",
+  "description": "Warm grid paper, black ink and one orange accent. A step counter, write-on headings and numbered callouts: clean how-to and explainer reels.",
+  "music": "plucks",
+  "scriptHint": "A step-by-step explainer. Each scene is one step with a short heading (2-5 words) and up to 3 labels that name the parts or tools involved."
+}
