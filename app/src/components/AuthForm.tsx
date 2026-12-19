@@ -97,6 +97,11 @@ export function AuthForm({ mode, notice, error: initialError, googleEnabled = fa
           {resent ? <p>लिंक फेरि पठाइयो। / We sent the link again.</p> : <Button size="sm" onClick={resend} disabled={busy}>लिंक फेरि पठाउनुहोस् / Send the link again</Button>}
         </div>
       )}
+      {mode === "signup" && (
+        <p className="text-xs text-zinc-500">
+          खाता खोलेर तपाईं <Link className="underline" href="/terms">सर्तहरू</Link> र <Link className="underline" href="/privacy">गोपनीयता नीति</Link> मान्नुहुन्छ। / By creating an account you agree to the <Link className="underline" href="/terms">Terms</Link> and <Link className="underline" href="/privacy">Privacy Policy</Link>.
+        </p>
+      )}
       <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? "पर्खनुहोस्… / Please wait…" : mode === "signup" ? "खाता खोल्नुहोस् / Create account" : "साइन इन / Sign in"}</Button>
       <p className="text-center text-sm text-zinc-600">
         {mode === "signup"
