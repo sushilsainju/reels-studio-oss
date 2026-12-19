@@ -45,7 +45,8 @@ class LocalStorage implements Storage {
     return `/api/files/${safe(key)}`;
   }
   async remove(key: string) {
-    await unlink(this.file(key)).catch(() => {});
+    // Already gone counts as removed; anything else (permissions, disk) must reach the caller.
+    await unlink(this.file(key)).catch((e: NodeJS.ErrnoException) => { if (e.code !== "ENOENT") throw e; });
   }
 }
 
@@ -75,7 +76,8 @@ class S3Storage implements Storage {
   }
   async remove(key: string) {
     const { m, c } = await this.clientP;
-    await c.send(new m.DeleteObjectCommand({ Bucket: env.s3.bucket, Key: this.k(key) })).catch(() => {});
+    // S3 deletes of a missing key succeed, so any error here is real.
+    await c.send(new m.DeleteObjectCommand({ Bucket: env.s3.bucket, Key: this.k(key) }));
   }
 }
 

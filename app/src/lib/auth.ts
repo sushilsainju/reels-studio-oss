@@ -3,6 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
 import { account, session, user, verification } from "./db/schema";
+import { removeUserFiles } from "./account";
 import { env, googleEnabled } from "./env";
 import { sendMail } from "./mail";
 import { resetPasswordMail, verifyEmailMail } from "./mail-templates";
@@ -29,6 +30,17 @@ export const auth = betterAuth({
     // Google confirms the address, so its login joins an existing account with the same email,
     // but only once that account's email is verified (else a stranger could pre-register it).
     accountLinking: { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: true },
+  },
+  user: {
+    deleteUser: {
+      enabled: true,
+      // Rows cascade with the user, but files in storage don't: remove them while their keys can still be read.
+      beforeDelete: async (u) => {
+        const { removed, failed } = await removeUserFiles(u.id);
+        if (failed.length) console.error(`[account] deleting ${u.id}: ${failed.length} file(s) not removed`, failed);
+        else console.info(`[account] deleting ${u.id}: removed ${removed} file(s)`);
+      },
+    },
   },
   rateLimit: { enabled: true },
   plugins: [nextCookies()],
