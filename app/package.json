@@ -16,7 +16,8 @@
     "stills": "tsx scripts/stills.ts",
     "smoke": "tsx scripts/smoke-render.ts",
     "check:captions": "tsx scripts/check-captions.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:verify-existing": "tsx scripts/mark-existing-users-verified.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
