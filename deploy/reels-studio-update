@@ -1,0 +1,41 @@
+#!/bin/zsh
+# Keeps Reels Studio on this Mac up to date: pulls the code, then the image GitHub Actions publishes
+# to ghcr.io, and restarts the containers only when something changed. Run by launchd every 5 minutes
+# (~/Library/LaunchAgents/com.reels-studio.autoupdate.plist); safe to run by hand at any time.
+set -u
+REPO="$HOME/Documents/Work/reels-studio"
+APP="$REPO/app"
+IMAGE="ghcr.io/sushilsainju/reels-studio:latest"
+LOG="$HOME/Library/Logs/reels-studio-update.log"
+LOCK="/tmp/reels-studio-update.lock"
+export PATH="/Applications/Docker.app/Contents/Resources/bin:$HOME/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+log() { print -r -- "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
+fail() { log "ERROR: $*"; exit 1; }
+
+# One run at a time: a slow pull must not overlap the next tick.
+mkdir "$LOCK" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK"' EXIT
+
+docker info >/dev/null 2>&1 || exit 0   # Docker Desktop not running yet: try again next tick
+
+cd "$REPO" || fail "missing $REPO"
+old_rev=$(git rev-parse HEAD)
+git pull --ff-only -q 2>>"$LOG" || fail "git pull failed (local changes or diverged history?); fix by hand"
+new_rev=$(git rev-parse HEAD)
+
+cd "$APP" || fail "missing $APP"
+old_img=$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null)
+pull_out=$(docker compose pull -q web worker 2>&1) || { log "$pull_out"; fail "docker compose pull failed (GHCR login? see above)"; }
+new_img=$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null)
+
+[[ "$old_rev" == "$new_rev" && "$old_img" == "$new_img" ]] && exit 0
+
+log "update: code ${old_rev:0:7} -> ${new_rev:0:7}, image ${old_img:7:12} -> ${new_img:7:12}"
+docker compose up -d --remove-orphans >>"$LOG" 2>&1 || fail "docker compose up failed"
+docker image prune -f >/dev/null 2>&1   # drop the replaced image (about 11 GB)
+for i in {1..24}; do
+  [[ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000)" == 200 ]] && { log "update done: web answers 200"; exit 0; }
+  sleep 5
+done
+fail "web did not answer on :3000 within 2 minutes after the update"
