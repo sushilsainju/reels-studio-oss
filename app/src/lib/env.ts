@@ -30,6 +30,11 @@ export const env = {
     region: process.env.AWS_REGION || "us-east-1",
   },
 
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  },
+
   templatesDir: path.join(/* turbopackIgnore: true */ root, "templates"),
   lemoHome,
   pythonBin: process.env.PYTHON_BIN ?? path.join(lemoHome, ".venv", "bin", "python"),
@@ -75,3 +80,5 @@ export function directorAllowedFor(email: string | null | undefined) {
   if (env.director.allowedEmails.length === 0) return true;
   return !!email && env.director.allowedEmails.includes(email.toLowerCase());
 }
+
+export const googleEnabled = () => !!(env.google.clientId && env.google.clientSecret);

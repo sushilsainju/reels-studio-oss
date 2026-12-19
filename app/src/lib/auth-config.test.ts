@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { auth } from "./auth";
 import { type Mail, setMailTransport } from "./mail";
 
@@ -42,5 +42,28 @@ describe("email verification and password reset", () => {
     expect(sent[0].to).toBe("u@example.com");
     expect(sent[0].subject).toMatch(/Reset your password/);
     expect(sent[0].text).toContain(url);
+  });
+});
+
+describe("Google sign-in", () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); });
+  const load = async () => (await import("./auth")).auth.options;
+
+  test("Google is offered only when both its client id and secret are set", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "cid.apps.googleusercontent.com");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+    vi.resetModules();
+    expect((await load()).socialProviders?.google?.clientId).toBe("cid.apps.googleusercontent.com");
+
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
+    vi.resetModules();
+    expect((await load()).socialProviders?.google).toBeUndefined();
+  });
+
+  test("a Google login links to an existing account only once that account's email is verified", async () => {
+    const linking = (await load()).account?.accountLinking;
+    expect(linking?.enabled).toBe(true);
+    expect(linking?.trustedProviders).toEqual(["google"]);
+    expect(linking?.requireLocalEmailVerified).toBe(true);
   });
 });

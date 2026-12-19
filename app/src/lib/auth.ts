@@ -3,7 +3,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
 import { account, session, user, verification } from "./db/schema";
-import { env } from "./env";
+import { env, googleEnabled } from "./env";
 import { sendMail } from "./mail";
 import { resetPasswordMail, verifyEmailMail } from "./mail-templates";
 
@@ -23,6 +23,12 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: ({ user, url }) => sendMail(verifyEmailMail(user.email, user.name, url)),
+  },
+  socialProviders: googleEnabled() ? { google: { clientId: env.google.clientId, clientSecret: env.google.clientSecret } } : {},
+  account: {
+    // Google confirms the address, so its login joins an existing account with the same email,
+    // but only once that account's email is verified (else a stranger could pre-register it).
+    accountLinking: { enabled: true, trustedProviders: ["google"], requireLocalEmailVerified: true },
   },
   rateLimit: { enabled: true },
   plugins: [nextCookies()],
