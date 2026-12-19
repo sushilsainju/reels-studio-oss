@@ -4,7 +4,7 @@
 
 **Goal:** Users can verify their email, reset a forgotten password, sign in with Google, export their data and delete their account, and the app has Terms and Privacy pages.
 
-**Architecture:** Better Auth already handles sessions (`app/src/lib/auth.ts`). This step turns on its email verification, password reset, Google provider and delete-user features, and adds one mail module (`src/lib/mail.ts`) with two drivers: `log` (prints the email, for development) and `ses` (Amazon SES v2). New pages sit beside `/login` and `/signup` and reuse `AuthForm`'s styles (`src/components/ui.tsx`).
+**Architecture:** Better Auth already handles sessions (`app/src/lib/auth.ts`). This step turns on its email verification, password reset, Google provider and delete-user features, and adds one mail module (`src/lib/mail.ts`) with three drivers: `resend` (Resend's HTTP API with plain `fetch`; the default sender for now), `ses` (Amazon SES v2) and `log` (prints the email, for development). New pages sit beside `/login` and `/signup` and reuse `AuthForm`'s styles (`src/components/ui.tsx`).
 
 **Tech Stack:** Next.js 16, Better Auth 1.7, Drizzle + Postgres, `@aws-sdk/client-sesv2` (new), Vitest (new, dev only).
 
@@ -16,7 +16,7 @@
 - Product name is undecided: write "Reels Studio" through one constant, `BRAND_NAME` in `src/lib/brand.ts`, so the rename is one line.
 - No new runtime dependency except `@aws-sdk/client-sesv2`. Dev dependency: `vitest`.
 - Secrets only from environment variables; `.env.example` lists every new variable with an empty value.
-- Self-hosting keeps working with no email set up: `MAIL_DRIVER` defaults to `log`.
+- Self-hosting keeps working with no email set up: with `MAIL_DRIVER` unset, mail goes to Resend when `RESEND_API_KEY` is set and to the log otherwise.
 - `npm run typecheck` and `npm test` pass at the end of every task.
 
 ## Review Focus
@@ -149,6 +149,6 @@ test("a transport set for tests receives the mail unchanged", async () => {
 
 ## Before this goes live
 
-- SES: verify the sending domain (needs the product name and domain, still undecided) and request production access; until then use `MAIL_DRIVER=log` or a verified test address.
+- Resend (chosen 19 Dec): verify the sending domain in Resend (needs the product name and domain, still undecided), set `RESEND_API_KEY` and `MAIL_FROM`. Until then Resend only delivers to the account owner's address from `onboarding@resend.dev`. SES stays available (`MAIL_DRIVER=ses`) if volume makes it cheaper.
 - Google OAuth client: create it in Google Cloud for the production URL.
 - Run `npm run db:verify-existing -- <deploy date>` on each existing install before deploying.

@@ -21,7 +21,11 @@ export const env = {
   },
 
   mail: {
-    driver: (process.env.MAIL_DRIVER === "ses" ? "ses" : "log") as "log" | "ses",
+    // Unset: Resend when its key is set, otherwise print to the log.
+    driver: (["log", "resend", "ses"].includes(process.env.MAIL_DRIVER ?? "")
+      ? process.env.MAIL_DRIVER
+      : process.env.RESEND_API_KEY ? "resend" : "log") as "log" | "resend" | "ses",
+    resendKey: process.env.RESEND_API_KEY ?? "",
     from: process.env.MAIL_FROM || "Reels Studio <no-reply@localhost>",
     region: process.env.AWS_REGION || "us-east-1",
   },
