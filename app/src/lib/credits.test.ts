@@ -98,4 +98,29 @@ describe.skipIf(!url)("credits ledger", () => {
     await rateLimit(who, "x", 3, 60);
     await db.pool.query(`DELETE FROM rate_limit WHERE key = $1`, [`${who}:x`]);
   });
+
+  test("changePlan: Free → paid restarts the period; upgrades add the difference once; downgrades wait", async () => {
+    const V = `${U}v`;
+    await db.db.insert(schema.user).values({ id: V, name: "Hari", email: `${V}@example.com`, emailVerified: true });
+    try {
+      const bal = () => credits.usageFor(V).then((u) => u.balance);
+      const to = (plan: "free" | "creator" | "pro") => credits.withUser(V, (tx, sub) => credits.changePlan(tx, sub, plan));
+      expect(await bal()).toBe(5);
+      await credits.adminGrant(V, V, 2, "kept");               // admin credits never expire
+      const first = await to("creator");                        // 5 unused Free credits expire, 40 arrive
+      expect(first.plan).toBe("creator");
+      expect(await bal()).toBe(42);
+      await to("pro");                                          // +110
+      expect(await bal()).toBe(152);
+      await to("creator");                                      // nothing now
+      await to("pro");                                          // already granted 150 this period: nothing
+      expect(await bal()).toBe(152);
+      expect((await credits.usageFor(V)).plan.id).toBe("pro");
+      await to("free");
+      expect((await credits.usageFor(V)).plan.id).toBe("free");
+      expect(await bal()).toBe(152);
+    } finally {
+      await db.db.delete(schema.user).where(eq(schema.user.id, V));
+    }
+  });
 });

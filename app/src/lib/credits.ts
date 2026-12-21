@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "./db";
 import { creditLedger, subscription, usageCounter } from "./db/schema";
 import { HttpError } from "./http-error";
-import { planFor, type Plan } from "./plans";
+import { planFor, type Plan, type PlanId } from "./plans";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Subscription = typeof subscription.$inferSelect;
@@ -29,7 +29,7 @@ async function grantPlan(tx: Tx, sub: Subscription) {
 /** Takes back the part of the period's grant that was not spent. Admin grants and top-ups stay. */
 async function expireUnused(tx: Tx, sub: Subscription) {
   const r = await tx.execute<{ granted: number; spent: number; balance: number }>(sql`
-    SELECT coalesce(sum(delta) FILTER (WHERE reason = 'grant' AND period_start = ${sub.periodStart}), 0)::int AS granted,
+    SELECT coalesce(sum(delta) FILTER (WHERE reason IN ('grant', 'upgrade') AND period_start = ${sub.periodStart}), 0)::int AS granted,
            coalesce(-sum(delta) FILTER (WHERE reason IN ('spend', 'refund') AND period_start = ${sub.periodStart}), 0)::int AS spent,
            coalesce(sum(delta), 0)::int AS balance
     FROM credit_ledger WHERE user_id = ${sub.userId}`);
@@ -62,6 +62,34 @@ export async function ensurePeriod(tx: Tx, userId: string): Promise<Subscription
     .where(eq(subscription.userId, userId)).returning();
   await grantPlan(tx, sub);
   return sub;
+}
+
+/**
+ * Moves the user to another plan (call inside withUser). Limits follow at once; credits:
+ * - from Free to a paid plan: the period restarts now, unused Free credits expire and the new plan's credits arrive;
+ * - to a bigger plan: the difference arrives now, capped by what this period already granted (switching back and forth earns nothing);
+ * - to a smaller plan or Free: credits follow at the next renewal.
+ */
+export async function changePlan(tx: Tx, sub: Subscription, to: PlanId, fields: Partial<Subscription> = {}): Promise<Subscription> {
+  const from = planFor(sub.plan);
+  const next = planFor(to);
+  const now = new Date();
+  if (from.id === "free" && next.id !== "free") {
+    await expireUnused(tx, sub);
+    const [s] = await tx.update(subscription).set({ ...fields, plan: next.id, periodStart: now, periodEnd: addMonth(now), updatedAt: now })
+      .where(eq(subscription.userId, sub.userId)).returning();
+    await grantPlan(tx, s);
+    return s;
+  }
+  const [s] = await tx.update(subscription).set({ ...fields, plan: next.id, updatedAt: now }).where(eq(subscription.userId, sub.userId)).returning();
+  if (next.credits > from.credits) {
+    const r = await tx.execute<{ granted: number }>(sql`
+      SELECT coalesce(sum(delta), 0)::int AS granted FROM credit_ledger
+      WHERE user_id = ${sub.userId} AND period_start = ${sub.periodStart} AND reason IN ('grant', 'upgrade')`);
+    const extra = next.credits - r.rows[0].granted;
+    if (extra > 0) await tx.insert(creditLedger).values({ userId: sub.userId, delta: extra, reason: "upgrade", periodStart: sub.periodStart, note: `${from.id} → ${next.id}` });
+  }
+  return s;
 }
 
 /** Runs fn in a transaction that holds the user's lock, with their current subscription and plan. */
