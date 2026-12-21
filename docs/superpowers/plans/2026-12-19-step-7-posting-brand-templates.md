@@ -25,4 +25,4 @@
 - [x] **2. Publishing:** `social_post` table, providers (Facebook Reels, Instagram Reels, YouTube), worker loop with claim, retries, ambiguous guard and failure email, post dialog on finished renders (Creator post now, Pro schedule), post status list. Tests against faked APIs.
 - [x] **3. Brand kit:** `brand_kit` table, settings page (logo upload, colours, fonts, outro), plan limits, pick per project, applied by the runtime and all templates, outro card.
 - [x] **4. Templates:** news-bulletin, stock-card (Market Card), quote-card, festival-greeting, top-list, before-after, product-promo; previews in the style picker; Nepali checked by eye.
-- [ ] **5. Docs and checks:** `.env.example`, README, CLAUDE.md, HANDOFF (Meta configuration steps), typecheck, build, tests, live check of everything that runs without real Meta keys.
+- [x] **5. Docs and checks:** `.env.example`, README, CLAUDE.md, HANDOFF (Meta configuration steps), typecheck, build, tests, live check of everything that runs without real Meta keys.
