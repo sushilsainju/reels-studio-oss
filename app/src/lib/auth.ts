@@ -50,7 +50,9 @@ export const auth = betterAuth({
     user: {
       create: {
         // Covers email and Google sign-up alike. In the private beta an invite code (checked earlier by /api/invites/check) is used up here.
-        before: async (_u, ctx) => {
+        before: async (u, ctx) => {
+          // Admins can always sign up, so an invite-only server can get its first admin.
+          if (env.adminEmails.includes(u.email.toLowerCase())) return;
           if (env.signupMode === "closed") throw new APIError("FORBIDDEN", { message: "Sign-up is closed." });
           if (env.signupMode !== "invite") return;
           const code = ctx?.getCookie(INVITE_COOKIE);
@@ -59,7 +61,7 @@ export const auth = betterAuth({
           }
         },
         after: async (u) => {
-          if (env.signupMode === "invite") await grantBeta(u.id, env.betaDays);
+          if (env.signupMode === "invite" && !env.adminEmails.includes(u.email.toLowerCase())) await grantBeta(u.id, env.betaDays);
           track(u.id, "sign_up", { invited: env.signupMode === "invite" });
         },
       },

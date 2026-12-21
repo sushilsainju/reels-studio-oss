@@ -19,7 +19,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <main className="mx-auto max-w-5xl p-6">
         <CostReport rows={costs} />
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">Admin · Users</h1>
+          <h1 className="text-2xl font-semibold">Admin · Users <Link href="/admin/beta" className="ml-3 text-sm font-normal text-accent underline">Beta</Link></h1>
           <form className="flex gap-2">
             <input name="q" defaultValue={q} placeholder="Email or name" className={`${inputCls} w-64`} aria-label="Search users" />
             <button className="rounded-lg bg-zinc-900 px-3 py-2 text-sm text-white">Search</button>

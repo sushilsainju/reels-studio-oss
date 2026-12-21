@@ -11,6 +11,6 @@ export const POST = handle(async (req: Request) => {
   const { code } = z.object({ code: z.string().min(4).max(40) }).parse(await req.json());
   if (!(await inviteValid(code))) throw new HttpError(404, "That invite code isn't valid or has been used. / यो कोड मिलेन वा प्रयोग भइसक्यो।");
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(INVITE_COOKIE, normalizeCode(code), { httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), maxAge: 3600, path: "/" });
+  res.cookies.set(INVITE_COOKIE, normalizeCode(code), { httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), maxAge: 86_400, path: "/" });
   return res;
 });
