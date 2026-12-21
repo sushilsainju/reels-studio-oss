@@ -1,6 +1,6 @@
 # Step 4: Billing
 
-> Status: IN PROGRESS. Branch: `step/4-billing` (stacked on `step/3-credits`, PR #2).
+> Status: DONE (20 Dec). Branch: `step/4-billing` (stacked on `step/3-credits`, PR #2).
 
 **Spec:** `docs/saas-plan.md`. **Depends on:** step 3
 
@@ -36,12 +36,12 @@
 
 ## Tasks
 
-- [ ] **1. Catalogue and region:** `src/lib/billing.ts` (prices, lookup keys, countries, `priceSetFor(headers)`), unit tests.
-- [ ] **2. Schema:** `subscription` gets `price_set`, `billing_country`, `cancel_at_period_end`; new table `billing_event`; ledger reason `upgrade`. `changePlan()` in `credits.ts` (and admin plan changes use it), with tests.
-- [ ] **3. Stripe client and setup script:** `src/lib/stripe.ts`, `scripts/stripe-setup.ts` (idempotent products, prices, portal configurations).
-- [ ] **4. Checkout and portal routes:** `POST /api/billing/checkout` (plan or top-up), `POST /api/billing/portal`.
-- [ ] **5. Webhook:** `POST /api/billing/webhook` (signature, idempotency, checkout completed, subscription created/updated/deleted, invoice paid and failed) with DB tests on signed events.
-- [ ] **6. Pricing page and upgrade prompts:** `/pricing` (regional prices, monthly/yearly, top-ups, current plan); links from the header when out of credits, the 402 messages and Settings › Account (Change plan, Manage billing).
-- [ ] **7. Watermark end card** on Free renders.
-- [ ] **8. Emails:** receipt and payment-failed templates.
-- [ ] **9. Docs and checks:** README, CLAUDE.md, HANDOFF (Stripe setup steps), `.env.example`; typecheck, build, tests; a render with the end card checked by eye.
+- [x] **1. Catalogue and region:** `src/lib/billing.ts` (prices, lookup keys, countries, `priceSetFor(headers)`), unit tests.
+- [x] **2. Schema:** `subscription` gets `price_set`, `billing_country`, `cancel_at_period_end`; new table `billing_event`; ledger reason `upgrade`. `changePlan()` in `credits.ts` (and admin plan changes use it), with tests.
+- [x] **3. Stripe client and setup script:** `src/lib/stripe.ts`, `scripts/stripe-setup.ts` (idempotent products, prices, portal configurations).
+- [x] **4. Checkout and portal routes:** `POST /api/billing/checkout` (plan or top-up), `POST /api/billing/portal`.
+- [x] **5. Webhook:** `POST /api/billing/webhook` (signature, idempotency, checkout completed, subscription created/updated/deleted, invoice paid and failed) with DB tests on signed events.
+- [x] **6. Pricing page and upgrade prompts:** `/pricing` (regional prices, monthly/yearly, top-ups, current plan); links from the header when out of credits, the 402 messages and Settings › Account (Change plan, Manage billing).
+- [x] **7. Watermark end card** on Free renders.
+- [x] **8. Emails:** receipt and payment-failed templates.
+- [x] **9. Docs and checks:** README, CLAUDE.md, HANDOFF (Stripe setup steps), `.env.example`; typecheck, build, tests; a render with the end card checked by eye.

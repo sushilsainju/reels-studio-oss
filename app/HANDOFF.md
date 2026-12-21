@@ -20,6 +20,18 @@ Plans as code (`src/lib/plans.ts`), a credit ledger in Postgres, spend when a re
 
 Before going live: run `npm run db:push` (four new tables); set `ADMIN_EMAILS`. Existing users get their Free subscription and 5 credits the first time they open the app.
 
+## Step 4: billing (done 20 Dec, branch `step/4-billing`, stacked on step 3)
+
+Stripe checkout for Creator and Pro (monthly, yearly) and credit packs, at Standard or South Asia prices (NP, IN, BD, PK, LK, BT: $3.99 / $9.99); the customer portal for switching and cancelling; a signature-checked webhook that keeps the plan in step with Stripe; receipt and payment-failed emails; `/pricing`; the "Made with Reels Studio" end card on Free renders. Proven with signed test events against a faked Stripe API (no Stripe account is connected yet). Plan: `docs/superpowers/plans/2026-12-19-step-4-billing.md`.
+
+To turn it on (test mode first):
+1. Make the Stripe account (separate from People Pets Places, as decided). Put its test secret key in `STRIPE_SECRET_KEY`.
+2. `npm run stripe:setup`: creates the products, the 12 prices and the two portal configurations.
+3. Webhook: in the dashboard, add an endpoint `<BETTER_AUTH_URL>/api/billing/webhook` with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Locally: `stripe listen --forward-to localhost:3000/api/billing/webhook` prints a secret to use.
+4. Buy Creator with card 4242 4242 4242 4242; cancel in Manage billing; buy a 10-credit pack. Check the plan and balance in `/admin`.
+5. Optional: a Radar rule to block South Asia prices paid with cards from elsewhere (Checkout can't restrict billing countries). Mismatches are logged as `[billing] … pays South Asia prices with a billing address in …`.
+6. Turn on Stripe Tax or decide on tax before going live; prices are set as tax-exclusive.
+
 ## Backlog, in order
 
 1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).
