@@ -8,10 +8,15 @@ State on 16 Dec 2026: the app works end to end on this Mac. Two test reels rende
 
 Left: restart the worker (`dev:all`) and do one render through the web app.
 
+## Step 2: accounts (done 19 Dec, branch `step/2-accounts`)
+
+Email verification, password reset, Google sign-in, data export and account deletion (Settings › Account), and draft Terms and Privacy pages, all bilingual. Mail goes through Resend (`RESEND_API_KEY`, `MAIL_FROM`), or SES with `MAIL_DRIVER=ses`, or the server log when neither is set. Plan: `docs/superpowers/plans/2026-12-19-step-2-accounts.md`.
+
+Before going live: verify the sending domain in Resend; create the Google OAuth client (redirect `<BETTER_AUTH_URL>/api/auth/callback/google`); replace `CONTACT_EMAIL` in `src/components/LegalPage.tsx`; have the legal drafts reviewed; run `npm run db:verify-existing -- <deploy date>` on every existing install before deploying.
+
 ## Backlog, in order
 
 1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).
-2. Email verification and password reset (Better Auth supports both; needs an email sender).
 3. Usage credits per user, and moving rate limits from memory (`src/lib/limit.ts`) to Postgres.
 4. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
 5. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.

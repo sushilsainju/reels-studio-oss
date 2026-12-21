@@ -20,6 +20,21 @@ export const env = {
     prefix: process.env.S3_PREFIX ?? "",
   },
 
+  mail: {
+    // Unset: Resend when its key is set, otherwise print to the log.
+    driver: (["log", "resend", "ses"].includes(process.env.MAIL_DRIVER ?? "")
+      ? process.env.MAIL_DRIVER
+      : process.env.RESEND_API_KEY ? "resend" : "log") as "log" | "resend" | "ses",
+    resendKey: process.env.RESEND_API_KEY ?? "",
+    from: process.env.MAIL_FROM || "Reels Studio <no-reply@localhost>",
+    region: process.env.AWS_REGION || "us-east-1",
+  },
+
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  },
+
   templatesDir: path.join(/* turbopackIgnore: true */ root, "templates"),
   lemoHome,
   pythonBin: process.env.PYTHON_BIN ?? path.join(lemoHome, ".venv", "bin", "python"),
@@ -65,3 +80,5 @@ export function directorAllowedFor(email: string | null | undefined) {
   if (env.director.allowedEmails.length === 0) return true;
   return !!email && env.director.allowedEmails.includes(email.toLowerCase());
 }
+
+export const googleEnabled = () => !!(env.google.clientId && env.google.clientSecret);

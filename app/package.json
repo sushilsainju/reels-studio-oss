@@ -15,10 +15,13 @@
     "postinstall": "node scripts/copy-fonts.mjs",
     "stills": "tsx scripts/stills.ts",
     "smoke": "tsx scripts/smoke-render.ts",
-    "check:captions": "tsx scripts/check-captions.ts"
+    "check:captions": "tsx scripts/check-captions.ts",
+    "test": "vitest run",
+    "db:verify-existing": "tsx scripts/mark-existing-users-verified.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
+    "@aws-sdk/client-sesv2": "^3.1194.0",
     "@aws-sdk/s3-request-presigner": "^3.1192.0",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -45,7 +48,8 @@
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=20.12"

@@ -1,0 +1,56 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
+import { ErrorNote } from "./AuthForm";
+import { Button, Card, Field, inputCls } from "./ui";
+
+export function AccountSettings({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+  const router = useRouter();
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ready = hasPassword ? confirm.length >= 8 : confirm.trim().toLowerCase() === email.toLowerCase();
+
+  async function remove(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true); setError(null);
+    const res = await authClient.deleteUser(hasPassword ? { password: confirm } : {});
+    setBusy(false);
+    if (res.error?.code === "SESSION_EXPIRED") setError("सुरक्षाका लागि फेरि साइन इन गरेर प्रयास गर्नुहोस्। / For safety, sign out, sign in again and retry.");
+    else if (res.error) setError(res.error.message ?? "That didn't work.");
+    else { router.push("/"); router.refresh(); }
+  }
+
+  return (
+    <main className="mx-auto max-w-2xl space-y-6 p-6">
+      <h1 className="text-2xl font-semibold">खाता / Account</h1>
+      <Card title="तपाईंको डाटा / Your data">
+        <p className="mb-3 text-sm text-zinc-700">तपाईंका सबै प्रोजेक्ट, स्क्रिप्ट र भिडियो लिंक एउटा फाइलमा। / All your projects, scripts and video links in one file.</p>
+        <a href="/api/account/export" className="inline-flex rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+          मेरो डाटा डाउनलोड / Download my data
+        </a>
+      </Card>
+      <Card title="खाता मेटाउनुहोस् / Delete account" className="border-red-200">
+        <form onSubmit={remove} className="space-y-3">
+          <p className="text-sm text-zinc-700">तपाईंको खाता, प्रोजेक्ट र सबै भिडियो सधैंका लागि मेटिन्छन्। यो फर्काउन सकिँदैन।</p>
+          <p className="text-sm text-zinc-700">Your account, projects and every video are deleted for good. This can&apos;t be undone.</p>
+          {hasPassword ? (
+            <Field label="पुष्टि गर्न पासवर्ड / Your password, to confirm">
+              <input className={inputCls} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="current-password" />
+            </Field>
+          ) : (
+            <Field label={`पुष्टि गर्न आफ्नो इमेल लेख्नुहोस् / Type ${email} to confirm`}>
+              <input className={inputCls} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+            </Field>
+          )}
+          {error && <ErrorNote>{error}</ErrorNote>}
+          <Button type="submit" variant="danger" className="border border-red-300" disabled={!ready || busy}>
+            {busy ? "मेटाउँदै… / Deleting…" : "मेरो खाता मेटाउनुहोस् / Delete my account"}
+          </Button>
+        </form>
+      </Card>
+    </main>
+  );
+}
