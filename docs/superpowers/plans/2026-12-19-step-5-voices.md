@@ -1,6 +1,6 @@
 # Step 5: Licensed voices and cost recording
 
-> Status: IN PROGRESS (started 20 Dec). Branch: `step/5-voices`, stacked on `step/4-billing`.
+> Status: DONE (20 Dec). Branch: `step/5-voices`, stacked on `step/4-billing`.
 
 **Spec:** `docs/saas-plan.md`. **Depends on:** step 3 (credits), step 4 (plans in use).
 
@@ -17,10 +17,10 @@
 
 ## Tasks
 
-- [ ] **1. Azure engine and the Edge switch:** `env.azure`, `env.allowEdge`; `ttsEngine()` in `voices.ts`; `azureTts()` in `tts.ts`; cache keyed by engine; tests against a faked Azure.
-- [ ] **2. Premium voices:** `PREMIUM_PROVIDERS` and `renderCost()` in `plans.ts`; render route charges +1 and refuses Free; voice-lines refuses Free; the voice panel and render button show it.
-- [ ] **3. Cost recording:** `job_cost` table; `costs.ts` (prices, `estimateUsd`, `recordCost`); LLM token usage from every provider; worker records each render (done or failed) with TTS characters actually synthesized, render seconds and stored bytes; voice previews and lines record what they synthesized.
-- [ ] **4. Cost report on `/admin`:** last 30 days by kind, plan and engine: jobs, average and total USD, average characters, tokens and seconds.
-- [ ] **5. Docs and checks:** `.env.example`, README, CLAUDE.md, HANDOFF (Azure setup); typecheck, build, tests; a real render with Edge (local) and one with the faked Azure path.
+- [x] **1. Azure engine and the Edge switch:** `env.azure`, `env.allowEdge`; `ttsEngine()` in `voices.ts`; `azureTts()` in `tts.ts`; cache keyed by engine; tests against a faked Azure.
+- [x] **2. Premium voices:** `PREMIUM_PROVIDERS` and `renderCost()` in `plans.ts`; render route charges +1 and refuses Free; voice-lines refuses Free; the voice panel and render button show it.
+- [x] **3. Cost recording:** `job_cost` table; `costs.ts` (prices, `estimateUsd`, `recordCost`); LLM token usage from every provider; worker records each render (done or failed) with TTS characters actually synthesized, render seconds and stored bytes; voice previews and lines record what they synthesized.
+- [x] **4. Cost report on `/admin`:** last 30 days by kind, plan and engine: jobs, average and total USD, average characters, tokens and seconds.
+- [x] **5. Docs and checks:** `.env.example`, README, CLAUDE.md, HANDOFF (Azure setup); typecheck, build, tests; a real render with Edge (local) and one with the faked Azure path.
 
 **Done when:** a hosted render never calls the Edge service, a premium voice is refused on Free, and the admin page shows the average cost per template reel.
