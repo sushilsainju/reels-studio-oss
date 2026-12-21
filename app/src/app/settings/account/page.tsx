@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AccountSettings } from "@/components/AccountSettings";
 import { Header } from "@/components/Header";
+import { usageFor } from "@/lib/credits";
 import { db } from "@/lib/db";
 import { account } from "@/lib/db/schema";
 import { currentUser } from "@/lib/http";
@@ -15,7 +16,7 @@ export default async function Page() {
   return (
     <>
       <Header email={user.email} />
-      <AccountSettings email={user.email} hasPassword={!!pw} />
+      <AccountSettings email={user.email} hasPassword={!!pw} usage={await usageFor(user.id)} />
     </>
   );
 }
