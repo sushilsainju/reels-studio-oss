@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { estimateSeconds } from "@/lib/script";
 import { GAP, LEAD, TAIL } from "@/lib/timeline";
+import { fmt } from "@/lib/i18n";
+import { useT } from "../i18n";
 import { Button, Card, fmtTime, Spinner } from "../ui";
 import { type Script, type Voiced, type VoiceRef, voiceSig } from "./types";
 
@@ -9,6 +11,7 @@ const COLORS = ["#ff4d1a", "#141414", "#5a5955", "#ff8a5c", "#3f3f46", "#a1a1aa"
 
 /** The reel on a clock: one block per scene, from voiced lengths where known and estimates elsewhere. Plays the voice-over in order. */
 export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAll }: { script: Script; voice: VoiceRef; voiced: Record<string, Voiced>; voicing: Set<string>; error: string | null; onVoiceAll: () => void }) {
+  const e = useT().editor.timeline;
   let cursor = LEAD;
   let estimated = false;
   const blocks = script.scenes.map((s) => {
@@ -51,12 +54,12 @@ export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAl
 
   return (
     <Card
-      title="Timeline"
+      title={e.title}
       actions={
         <>
-          <span className={`font-mono text-xs ${total > 90 ? "text-red-600" : "text-zinc-600"}`}>{fmtTime(total)}{allFresh ? "" : " est."}</span>
-          <Button size="sm" onClick={onVoiceAll} disabled={voicing.size > 0 || allFresh}>{voicing.size ? <><Spinner /> Voicing…</> : allFresh ? "All voiced" : "🎙 Voice all scenes"}</Button>
-          <Button size="sm" variant="primary" onClick={play} disabled={!playing && !blocks.some((b) => b.url)}>{playing ? "■ Stop" : "▶ Play voice-over"}</Button>
+          <span className={`font-mono text-xs ${total > 90 ? "text-red-600" : "text-zinc-600"}`}>{fmtTime(total)}{allFresh ? "" : e.est}</span>
+          <Button size="sm" onClick={onVoiceAll} disabled={voicing.size > 0 || allFresh}>{voicing.size ? <><Spinner /> {e.voicing}</> : allFresh ? e.allVoiced : e.voiceAll}</Button>
+          <Button size="sm" variant="primary" onClick={play} disabled={!playing && !blocks.some((b) => b.url)}>{playing ? e.stop : e.playAll}</Button>
         </>
       }
     >
@@ -64,7 +67,7 @@ export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAl
         {blocks.map((b, i) => (
           <div
             key={b.id}
-            title={`${i + 1}. ${b.heading} (${b.d.toFixed(1)} s${b.fresh ? "" : ", estimated"})`}
+            title={fmt(b.fresh ? e.block : e.blockEst, { i: i + 1, heading: b.heading, d: b.d.toFixed(1) })}
             className={`absolute top-2 bottom-2 flex items-center overflow-hidden rounded-md px-2 text-[11px] font-medium text-white ${b.fresh ? "" : "opacity-60 outline outline-1 outline-dashed outline-white/70"}`}
             style={{ left: `${(b.start / total) * 100}%`, width: `${(b.d / total) * 100}%`, background: COLORS[i % COLORS.length] }}
           >
@@ -77,7 +80,7 @@ export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAl
         {[0, 0.25, 0.5, 0.75, 1].map((f) => <span key={f}>{fmtTime(total * f)}</span>)}
       </div>
       <p className="mt-2 text-xs text-zinc-500">
-        {total > 90 ? "Over 90 s: Facebook Page reels are capped at 90 seconds. Shorten the narration." : allFresh ? "Lengths come from the voiced takes." : "Dashed scenes use estimated lengths. Voice them to see the real timing."}
+        {total > 90 ? e.over90 : allFresh ? e.fromTakes : e.dashed}
       </p>
       {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
     </Card>

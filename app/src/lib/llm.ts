@@ -2,6 +2,8 @@ import { sceneId } from "./ids";
 import { z } from "zod";
 import { env } from "./env";
 import { HttpError } from "./http-error";
+import { dictFor, fmt, type Dict } from "./i18n";
+import { getT } from "./i18n/server";
 import { languageName, type Script, ScriptSchema } from "./script";
 
 export const LLM_PROVIDERS = ["anthropic", "openai", "gemini", "ollama"] as const;
@@ -34,7 +36,7 @@ const anHeaders = () => ({ "x-api-key": env.keys.anthropic, "anthropic-version":
 
 /** Models each provider offers right now, newest first where the API says. Falls back to the configured default. */
 export async function listModels(p: LlmProvider): Promise<{ models: string[]; defaultModel: string }> {
-  if (!providerConfigured(p)) throw new HttpError(400, `${LLM_LABELS[p]} is not set up on this server.`);
+  if (!providerConfigured(p)) throw new HttpError(400, fmt((await getT()).errors.llmNotSetUp, { name: LLM_LABELS[p] }));
   let models: string[] = [];
   if (p === "anthropic") {
     const j = await getJson("https://api.anthropic.com/v1/models?limit=100", { headers: anHeaders() }, "Anthropic");
@@ -112,7 +114,8 @@ Rules:
 - Be accurate. If the brief asks for facts you are not sure of, keep the claim general rather than inventing numbers.`;
 
 export async function generateScript(input: z.infer<typeof GenerateSchema>): Promise<{ script: Script; usage: LlmUsage }> {
-  if (!providerConfigured(input.provider)) throw new HttpError(400, `${LLM_LABELS[input.provider]} is not set up on this server.`);
+  const t = (await getT()).errors;
+  if (!providerConfigured(input.provider)) throw new HttpError(400, fmt(t.llmNotSetUp, { name: LLM_LABELS[input.provider] }));
   const lang = languageName(input.language);
   const user = [
     `Language for every field: ${lang} (${input.language}). Use the native script (Devanagari for Nepali and Hindi).`,
@@ -122,18 +125,18 @@ export async function generateScript(input: z.infer<typeof GenerateSchema>): Pro
     `Brief:\n${input.brief}`,
   ].filter(Boolean).join("\n");
   const c = await complete(input.provider, input.model, SYSTEM, user);
-  return { script: parseScript(c.text, input.language), usage: { provider: input.provider, model: input.model, inputTokens: c.inputTokens, outputTokens: c.outputTokens } };
+  return { script: parseScript(c.text, input.language, t), usage: { provider: input.provider, model: input.model, inputTokens: c.inputTokens, outputTokens: c.outputTokens } };
 }
 
-export function parseScript(raw: string, language: string): Script {
+export function parseScript(raw: string, language: string, t: Dict["errors"] = dictFor("en").errors): Script {
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new HttpError(502, "The model did not return a script. Try again or pick another model.");
+  if (start < 0 || end <= start) throw new HttpError(502, t.noScript);
   let data: { title?: unknown; scenes?: unknown };
   try {
     data = JSON.parse(raw.slice(start, end + 1));
   } catch {
-    throw new HttpError(502, "The model's reply was not valid JSON. Try again.");
+    throw new HttpError(502, t.badJson);
   }
   const scenes = Array.isArray(data.scenes) ? data.scenes : [];
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
@@ -153,6 +156,6 @@ export function parseScript(raw: string, language: string): Script {
       };
     }).filter((s) => s.say.length > 0),
   };
-  if (script.scenes.length === 0) throw new HttpError(502, "The model returned no scenes. Try again.");
+  if (script.scenes.length === 0) throw new HttpError(502, t.noScenes);
   return ScriptSchema.parse(script);
 }

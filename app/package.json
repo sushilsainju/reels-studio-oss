@@ -15,6 +15,7 @@
     "postinstall": "node scripts/copy-fonts.mjs",
     "stills": "tsx scripts/stills.ts",
     "smoke": "tsx scripts/smoke-render.ts",
+    "examples": "tsx scripts/make-examples.ts",
     "check:captions": "tsx scripts/check-captions.ts",
     "test": "vitest run",
     "db:verify-existing": "tsx scripts/mark-existing-users-verified.ts",

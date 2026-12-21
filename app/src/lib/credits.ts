@@ -3,6 +3,8 @@ import { db } from "./db";
 import { creditLedger, subscription, usageCounter } from "./db/schema";
 import { HttpError } from "./http-error";
 import { planFor, type Plan, type PlanId } from "./plans";
+import { fmt } from "./i18n";
+import { getT } from "./i18n/server";
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Subscription = typeof subscription.$inferSelect;
@@ -116,7 +118,7 @@ export async function balance(tx: Tx, userId: string): Promise<number> {
 export async function spend(tx: Tx, sub: Subscription, renderId: string, cost: number) {
   const have = await balance(tx, sub.userId);
   if (have < cost) {
-    throw new HttpError(402, `You don't have enough credits: this needs ${cost} and you have ${have}. Your credits renew on ${formatDate(sub.periodEnd)}.`);
+    throw new HttpError(402, fmt((await getT()).errors.notEnoughCredits, { cost, have, date: formatDate(sub.periodEnd) }));
   }
   await tx.insert(creditLedger).values({ userId: sub.userId, delta: -cost, reason: "spend", periodStart: sub.periodStart, renderId });
 }
@@ -143,12 +145,10 @@ export function adminGrant(actorId: string, userId: string, amount: number, note
   });
 }
 
-export const SUSPENDED = "Your account is suspended. Contact support.";
-
 /** Counts one use of a monthly allowance (e.g. AI scripts), or throws 402 when it is used up (403 when suspended). */
 export function useAllowance(userId: string, kind: "ai-script", max: (p: Plan) => number) {
   return withUser(userId, async (tx, sub, plan) => {
-    if (sub.suspendedAt) throw new HttpError(403, SUSPENDED);
+    if (sub.suspendedAt) throw new HttpError(403, (await getT()).errors.suspended);
     const limit = max(plan);
     const r = limit <= 0 ? [] : await tx.insert(usageCounter).values({ userId, kind, periodStart: sub.periodStart, count: 1 })
       .onConflictDoUpdate({
@@ -156,7 +156,7 @@ export function useAllowance(userId: string, kind: "ai-script", max: (p: Plan) =
         set: { count: sql`${usageCounter.count} + 1` },
         setWhere: sql`${usageCounter.count} < ${limit}`,
       }).returning({ count: usageCounter.count });
-    if (!r.length) throw new HttpError(402, `You have used all ${limit} AI scripts for this month. They renew on ${formatDate(sub.periodEnd)}.`);
+    if (!r.length) throw new HttpError(402, fmt((await getT()).errors.aiScriptsUsed, { n: limit, date: formatDate(sub.periodEnd) }));
     return sub.periodStart;
   });
 }

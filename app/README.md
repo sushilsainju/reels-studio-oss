@@ -38,6 +38,12 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 
 **Posting.** Creator and Pro connect Facebook Pages, Instagram business accounts (through one Meta login) and YouTube channels at `/settings/connections`, then post a finished reel from the editor: now, or scheduled up to 60 days ahead on Pro. The worker publishes due posts every 15 seconds (`social_post` is the queue), retries up to 3 times, never retries after an upload whose answer was lost (it could post twice), and emails the user when a post fails. Tokens are stored encrypted (`SOCIAL_ENCRYPTION_KEY`). Without the Meta or Google keys the Connect buttons say "not set up".
 
+**Languages.** The whole interface (except `/admin`) switches between Nepali and English: the header and auth pages have a नेपाली | English switch, stored in the `reels_lang` cookie; without it the browser's language decides (Nepali or Hindi → Nepali). Every string lives in `src/lib/i18n/{en,ne}/<area>.ts`; the Nepali file must have every key the English one has, or typecheck fails. Server code uses `getT()` (`src/lib/i18n/server.ts`), client components `useT()` (`src/components/i18n.tsx`).
+
+**Sharing.** A finished render can be shared from the editor: its public page `/r/<id>` plays the video and has a "make one like this" button that copies the script, style and voice into a new project (through sign-up for visitors). Turning sharing off makes the page and its video 404 again. Visitors can report a shared reel; the report goes to `ADMIN_EMAILS`.
+
+**Landing page.** `/` is the public home page in both languages. Its example reels are whatever `public/examples/<exampleId>-<ne|en>.mp4` holds, made with `npm run examples -- <ne|en> <provider> <voiceId>` from the first-run example scripts (never with Edge voices: these are marketing).
+
 **Brand kits.** Creator gets 1 kit, Pro 5 (`/settings/brand`): a logo (PNG, JPEG or WebP), two colours, a heading font from a bundled list and an optional outro card. A project picks its kit in the Style panel; every template then uses the kit's colours and font, draws the logo, and the outro is joined after the reel.
 
 | Folder | What is in it |
@@ -45,6 +51,7 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 | `src/app` | Pages (`/projects`, `/projects/[id]` editor) and API routes |
 | `src/components/editor` | Script, timeline, voice, style and render panels |
 | `src/lib` | Database schema (Drizzle), auth (Better Auth), LLM and TTS providers, storage, timeline, brand kits |
+| `src/lib/i18n` | Interface texts, one file per area and language |
 | `src/lib/social` | OAuth for Meta and Google, token encryption, publishing to Facebook Reels, Instagram Reels and YouTube, the post queue |
 | `src/worker` | Job queue, template renderer, music synthesis, Director mode |
 | `templates/<id>` | One canvas template per style (10): `style.json`, `index.html`, `main.js`, optional `demo.js` |
@@ -60,7 +67,7 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 - Use a managed Postgres and `STORAGE_DRIVER=s3` so the web app and workers share files.
 - Run as many template workers as you need (`RENDER_CONCURRENCY` per worker); each render takes about one CPU core for 20–60 seconds.
 - Run Director workers separately, each in its own container with no host mounts: Claude Code gets shell access there, and every film costs Anthropic API credits. Limit who can use it with `DIRECTOR_ALLOWED_EMAILS`.
-- Put the app behind HTTPS. `SIGNUP_ENABLED=invite` runs a private beta: people join the waitlist at `/waitlist`, admins invite them from `/admin/beta` (or make a shared code there), and invited users get Creator free for `BETA_DAYS` days, then drop to Free. `SIGNUP_ENABLED=0` closes sign-up.
+- Put the app behind HTTPS. `SIGNUP_ENABLED=invite` runs a private beta: people join the waitlist at `/waitlist`, admins invite them from `/admin/beta` (or make a shared code there), and invited users get Creator free for `BETA_DAYS` days, then drop to Free. `SIGNUP_ENABLED=0` closes sign-up. With open sign-up, `SIGNUP_MONTHLY_CAP` (default 500) limits new accounts per calendar month; after that the sign-up page asks for an invite code and points to the waitlist, until the next month.
 - Product analytics and error tracking: set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for the US cloud) before `npm run build`. Off when empty. Users are identified by id only; inputs are masked in session recordings.
 
 ## Not done yet

@@ -75,12 +75,22 @@ To turn on YouTube:
 2. While the consent screen is in Testing, only listed test users can connect. Google has to verify the app for the upload scope before others can.
 3. Videos uploaded from an API project that has not passed YouTube's API audit are locked to **private**, whatever visibility the user picks. Apply for the audit before launch. The default quota (10,000 units a day) allows only a handful of uploads a day across all users; the audit is also where to ask for more.
 
+## Step 8: public launch (21 Dec, branch `step/8-launch`, from `main`)
+
+- **Name**: still "Reels Studio" (`BRAND_NAME`). Choosing a name, the domain, SES on it and Google OAuth on it wait for hosting (step 1).
+- **Nepali / English interface**: everything except `/admin` and the legal pages. Please read the Nepali in `src/lib/i18n/ne/*.ts`: it was written quickly, and a few words (e.g. "क्याप्सन" for both subtitles and post captions) may want a native speaker's choice.
+- **Landing page** at `/` with example reels, how it works, templates, regional pricing and FAQ.
+- **Share pages** `/r/<id>` with "make one like this" (works through sign-up) and a report link.
+- **Open sign-up with a cap**: `SIGNUP_ENABLED=1` and `SIGNUP_MONTHLY_CAP=500`; beyond the cap, newcomers get the invite gate and the waitlist. `/admin/beta` shows this month's count.
+- **Launch reels**: the three English example reels in `public/examples/` use the free Kokoro voice. The Nepali ones need the Azure key (Edge isn't licensed for marketing use): once `AZURE_SPEECH_KEY` is set, run `npm run examples -- ne azure ne-NP-HemkalaNeural` and the landing page shows them to Nepali visitors. Posting them on the product's own pages waits for those pages to exist.
+
 ## Backlog, in order
 
-1. TikTok posting (Content Posting API: posts stay private until the app passes TikTok's audit).
-2. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
-3. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.
-4. One real Director-mode film (`DIRECTOR_ENABLED=1`, `ANTHROPIC_API_KEY`): only tested with a stand-in for Claude Code.
+1. Step 1 hosting (AWS) and the domain, then switch on the launch.
+2. TikTok posting (Content Posting API: posts stay private until the app passes TikTok's audit).
+3. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
+4. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.
+5. One real Director-mode film (`DIRECTOR_ENABLED=1`, `ANTHROPIC_API_KEY`): only tested with a stand-in for Claude Code.
 
 ## Test script (Nepali, from the 16 Dec test)
 

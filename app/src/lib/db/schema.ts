@@ -97,6 +97,8 @@ export const render = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }),
+    /** Set while the owner shares the reel at /r/<id>; null = private. */
+    sharedAt: timestamp("shared_at", { withTimezone: true }),
   },
   (t) => [index("render_queue_idx").on(t.status, t.mode, t.createdAt), index("render_project_idx").on(t.projectId, t.createdAt)],
 );

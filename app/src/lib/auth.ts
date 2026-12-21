@@ -8,7 +8,7 @@ import { removeUserFiles } from "./account";
 import { track } from "./analytics";
 import { grantBeta } from "./credits";
 import { env, googleEnabled } from "./env";
-import { consumeInvite, INVITE_COOKIE } from "./invites";
+import { consumeInvite, currentSignupGate, INVITE_COOKIE } from "./invites";
 import { sendMail } from "./mail";
 import { resetPasswordMail, verifyEmailMail } from "./mail-templates";
 
@@ -53,8 +53,9 @@ export const auth = betterAuth({
         before: async (u, ctx) => {
           // Admins can always sign up, so an invite-only server can get its first admin.
           if (env.adminEmails.includes(u.email.toLowerCase())) return;
-          if (env.signupMode === "closed") throw new APIError("FORBIDDEN", { message: "Sign-up is closed." });
-          if (env.signupMode !== "invite") return;
+          const gate = await currentSignupGate();
+          if (gate === "closed") throw new APIError("FORBIDDEN", { message: "Sign-up is closed." });
+          if (gate === "open") return;
           const code = ctx?.getCookie(INVITE_COOKIE);
           if (!code || !(await consumeInvite(code))) {
             throw new APIError("FORBIDDEN", { message: "निम्तो कोड चाहिन्छ / Sign-up needs an invite code. Join the waitlist at /waitlist." });

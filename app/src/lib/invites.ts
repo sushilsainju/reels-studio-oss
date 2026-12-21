@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "./db";
-import { invite, waitlist } from "./db/schema";
+import { invite, user, waitlist } from "./db/schema";
 import { env } from "./env";
 import { inviteCode } from "./ids";
 import { sendMail } from "./mail";
@@ -9,6 +9,27 @@ import { inviteMail } from "./mail-templates";
 /** Set by /api/invites/check after a valid code, read by the sign-up hook (email or Google). */
 export const INVITE_COOKIE = "reels_invite";
 export const normalizeCode = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+export type SignupGate = "open" | "invite" | "closed";
+
+/** Who may sign up: open sign-up turns invite-only once this month's cap is reached. */
+export function signupGate(mode: typeof env.signupMode, cap: number, thisMonth: number): SignupGate {
+  if (mode !== "open") return mode;
+  return cap > 0 && thisMonth >= cap ? "invite" : "open";
+}
+
+/** Accounts created since the start of this calendar month (UTC). */
+export async function signupsThisMonth(): Promise<number> {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(user)
+    .where(sql`${user.createdAt} >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'`);
+  return r?.n ?? 0;
+}
+
+// shortcut: count-then-insert, so sign-ups at the same moment can pass the cap by a few; fine for a cost cap.
+export async function currentSignupGate(): Promise<SignupGate> {
+  if (env.signupMode !== "open" || env.signupMonthlyCap === 0) return env.signupMode;
+  return signupGate(env.signupMode, env.signupMonthlyCap, await signupsThisMonth());
+}
 
 export async function inviteValid(code: string): Promise<boolean> {
   const [row] = await db.select({ code: invite.code }).from(invite).where(and(eq(invite.code, normalizeCode(code)), lt(invite.uses, invite.maxUses)));

@@ -8,6 +8,7 @@ import { billingEnabled, env } from "@/lib/env";
 import { handle, HttpError, requireUser } from "@/lib/http";
 import { rateLimit } from "@/lib/limit";
 import { priceId, stripe } from "@/lib/stripe";
+import { getT } from "@/lib/i18n/server";
 
 const Body = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("plan"), plan: z.enum(["creator", "pro"]), interval: z.enum(["month", "year"]) }),
@@ -16,7 +17,7 @@ const Body = z.discriminatedUnion("kind", [
 
 export const POST = handle(async (req: Request) => {
   const user = await requireUser();
-  if (!billingEnabled()) throw new HttpError(503, "Payments aren't set up on this server.");
+  if (!billingEnabled()) throw new HttpError(503, (await getT()).errors.paymentsNotSetUp);
   await rateLimit(user.id, "checkout", 10, 600);
   const body = Body.parse(await req.json());
   const set = priceSetForCountry(countryFrom(req.headers));
@@ -25,7 +26,7 @@ export const POST = handle(async (req: Request) => {
 
   const customer = await withUser(user.id, async (tx, sub) => {
     if (body.kind === "plan" && sub.providerSubscriptionId && sub.plan !== "free") {
-      throw new HttpError(409, "You already have a paid plan. Change or cancel it under Manage billing.");
+      throw new HttpError(409, (await getT()).errors.alreadyPaid);
     }
     if (sub.providerCustomerId) return sub.providerCustomerId;
     const c = await stripe().customers.create({ email: user.email, name: user.name, metadata: { userId: user.id } });
@@ -46,6 +47,6 @@ export const POST = handle(async (req: Request) => {
     success_url: `${env.appUrl}/settings/account?billing=${body.kind === "plan" ? "subscribed" : "topped-up"}`,
     cancel_url: `${env.appUrl}/pricing`,
   });
-  if (!session.url) throw new HttpError(502, "Stripe did not return a checkout page.");
+  if (!session.url) throw new HttpError(502, (await getT()).errors.noCheckout);
   return NextResponse.json({ url: session.url });
 });

@@ -14,6 +14,8 @@ import { localStorageFile, storage } from "../storage";
 import { accessToken, markReauth } from "./accounts";
 import { SocialError } from "./http";
 import { publish } from "./publish";
+import { fmt } from "../i18n";
+import { getT } from "../i18n/server";
 
 export const MAX_ATTEMPTS = 3;
 export const MAX_SCHEDULE_DAYS = 60;
@@ -24,13 +26,13 @@ export type NewPosts = { renderId: string; accountIds: string[]; title: string; 
 /** One post per account, for a finished render the user owns. Plan rules are checked by the caller. */
 export async function createPosts(userId: string, p: NewPosts) {
   const [r] = await db.select({ status: render.status, outputKey: render.outputKey }).from(render).where(and(eq(render.id, p.renderId), eq(render.userId, userId)));
-  if (!r) throw new HttpError(404, "Render not found.");
-  if (r.status !== "done" || !r.outputKey) throw new HttpError(409, "Only a finished render can be posted.");
+  if (!r) throw new HttpError(404, (await getT()).errors.renderNotFound);
+  if (r.status !== "done" || !r.outputKey) throw new HttpError(409, (await getT()).errors.onlyFinishedRender);
   const accounts = await db.select({ id: socialAccount.id, status: socialAccount.status, name: socialAccount.name })
     .from(socialAccount).where(and(eq(socialAccount.userId, userId), inArray(socialAccount.id, p.accountIds)));
-  if (accounts.length !== new Set(p.accountIds).size) throw new HttpError(404, "Account not found.");
+  if (accounts.length !== new Set(p.accountIds).size) throw new HttpError(404, (await getT()).errors.accountNotFound);
   const stale = accounts.find((a) => a.status !== "ok");
-  if (stale) throw new HttpError(409, `Connect ${stale.name} again before posting to it.`);
+  if (stale) throw new HttpError(409, fmt((await getT()).errors.reconnectAccount, { name: stale.name }));
   const rows = accounts.map((a) => ({
     id: newId(), userId, renderId: p.renderId, accountId: a.id, title: p.title, caption: p.caption, privacy: p.privacy, scheduledAt: p.scheduledAt ?? new Date(),
   }));

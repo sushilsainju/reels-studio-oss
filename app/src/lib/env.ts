@@ -11,6 +11,8 @@ export const env = {
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   /** SIGNUP_ENABLED: 1 (default) anyone, 0 nobody, invite: only with an invite code (private beta). */
   signupMode: (process.env.SIGNUP_ENABLED === "0" ? "closed" : process.env.SIGNUP_ENABLED === "invite" ? "invite" : "open") as "open" | "closed" | "invite",
+  /** SIGNUP_MONTHLY_CAP: with open sign-up, new accounts per calendar month (UTC) before newcomers need an invite (waitlist). 0 = no cap. */
+  signupMonthlyCap: Math.max(0, Number(process.env.SIGNUP_MONTHLY_CAP ?? 500) || 0),
   /** Days of free Creator for someone who signs up with an invite. */
   betaDays: Number(process.env.BETA_DAYS ?? 28),
 

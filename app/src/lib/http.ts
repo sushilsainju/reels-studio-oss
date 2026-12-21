@@ -6,6 +6,8 @@ import { auth } from "./auth";
 import { env } from "./env";
 
 import { HttpError } from "./http-error";
+import { fmt } from "./i18n";
+import { getT } from "./i18n/server";
 export { HttpError };
 
 export async function currentUser() {
@@ -15,7 +17,7 @@ export async function currentUser() {
 
 export async function requireUser() {
   const u = await currentUser();
-  if (!u) throw new HttpError(401, "Sign in first.");
+  if (!u) throw new HttpError(401, (await getT()).errors.signIn);
   return u;
 }
 
@@ -38,12 +40,13 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
       if (e instanceof ZodError) {
         const first = e.issues[0];
-        return NextResponse.json({ error: `Invalid input${first ? ` at ${first.path.join(".")}: ${first.message}` : ""}` }, { status: 400 });
+        const t = (await getT()).errors;
+        return NextResponse.json({ error: first ? fmt(t.invalidInputAt, { path: first.path.join("."), msg: first.message }) : t.invalidInput }, { status: 400 });
       }
       console.error(e);
       const req = args[0] instanceof Request ? args[0] : undefined;
       captureError(e, { path: req ? new URL(req.url).pathname : undefined, method: req?.method });
-      return NextResponse.json({ error: e instanceof Error ? e.message : "Something went wrong." }, { status: 500 });
+      return NextResponse.json({ error: e instanceof Error ? e.message : (await getT()).errors.generic }, { status: 500 });
     }
   };
 }

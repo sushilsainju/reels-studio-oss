@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { currentUser } from "@/lib/http";
 import { saveAccounts } from "@/lib/social/accounts";
 import { exchange, STATE_COOKIE, type OAuthProvider } from "@/lib/social/oauth";
+import { getT } from "@/lib/i18n/server";
 
 const back = (q: Record<string, string>) => {
   const res = NextResponse.redirect(`${env.appUrl}/settings/connections?${new URLSearchParams(q)}`);
@@ -19,18 +20,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   const user = await currentUser();
   if (!user) return NextResponse.redirect(`${env.appUrl}/login`);
   const url = new URL(req.url);
+  const t = (await getT()).errors;
   const expected = (await cookies()).get(STATE_COOKIE)?.value ?? "";
-  if (!same(expected, `${p}:${url.searchParams.get("state") ?? ""}`)) return back({ error: "The login expired or came from another tab. Try again." });
-  if (url.searchParams.get("error")) return back({ error: url.searchParams.get("error_description") || "The login was canceled." });
+  if (!same(expected, `${p}:${url.searchParams.get("state") ?? ""}`)) return back({ error: t.loginExpired });
+  if (url.searchParams.get("error")) return back({ error: url.searchParams.get("error_description") || t.loginCanceled });
   const code = url.searchParams.get("code");
-  if (!code) return back({ error: "The platform sent no login code." });
+  if (!code) return back({ error: t.noLoginCode });
   try {
     const rows = await exchange(p, code);
-    if (!rows.length) return back({ error: p === "meta" ? "No Facebook Pages came back. Pick at least one Page in Meta's dialog (Instagram accounts need a linked Page)." : "That Google account has no YouTube channel." });
+    if (!rows.length) return back({ error: p === "meta" ? t.noPages : t.noChannel });
     await saveAccounts(user.id, rows);
     return back({ connected: String(rows.length) });
   } catch (e) {
     console.error("[social] connect", p, e);
-    return back({ error: e instanceof Error ? e.message : "Connecting failed." });
+    return back({ error: e instanceof Error ? e.message : t.connectFailed });
   }
 }

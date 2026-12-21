@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { BetaActions } from "@/components/BetaActionsServer";
 import { Header } from "@/components/Header";
 import { betaReview, listFeedback, listInvites, listWaitlist } from "@/lib/admin";
+import { signupsThisMonth } from "@/lib/invites";
 import { env } from "@/lib/env";
 import { currentUser, isAdmin } from "@/lib/http";
 
@@ -30,7 +31,7 @@ export default async function BetaPage() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-2xl font-semibold">Admin · Beta</h1>
           <p className="text-sm text-zinc-600">
-            Sign-up: <strong>{env.signupMode}</strong> · {all.betaUsers} on the beta now · {env.betaDays} days each · <Link className="underline" href="/admin">Users and costs</Link>
+            Sign-up: <strong>{env.signupMode}</strong>{env.signupMode === "open" && env.signupMonthlyCap > 0 && <> · {await signupsThisMonth()} of {env.signupMonthlyCap} this month, then invite-only</>} · {all.betaUsers} on the beta now · {env.betaDays} days each · <Link className="underline" href="/admin">Users and costs</Link>
           </p>
         </div>
 

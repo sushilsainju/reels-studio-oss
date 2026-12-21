@@ -1,9 +1,17 @@
 // Database test: see account.test.ts for the setup (TEST_DATABASE_URL).
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { normalizeCode } from "./invites";
+import { normalizeCode, signupGate } from "./invites";
 
 test("invite codes are matched however they're typed", () => {
   expect(normalizeCode("  AB3-k9 xz ")).toBe("ab3k9xz");
+});
+
+test("open sign-up needs an invite once the monthly cap is reached", () => {
+  expect(signupGate("open", 500, 499)).toBe("open");
+  expect(signupGate("open", 500, 500)).toBe("invite");
+  expect(signupGate("open", 0, 10_000)).toBe("open"); // 0 = no cap
+  expect(signupGate("invite", 500, 0)).toBe("invite");
+  expect(signupGate("closed", 500, 0)).toBe("closed");
 });
 
 const url = process.env.TEST_DATABASE_URL;
