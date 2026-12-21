@@ -34,6 +34,8 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 
 **Plans and credits.** `src/lib/plans.ts` holds the plans (Free, Creator, Pro). A template reel costs 1 credit, taken when the render is queued and given back if it fails or is canceled. The balance is the sum of `credit_ledger`; plan credits arrive at the start of each monthly period and the unused ones expire at its end, while credits an admin adds never expire. A plan also sets the longest reel, the resolution (Free renders at 720p), AI scripts per month and renders at once. Admins (`ADMIN_EMAILS`) manage users at `/admin`.
 
+**Billing.** Stripe, with prices in `src/lib/billing.ts`: Creator and Pro monthly or yearly, and credit packs, in a Standard and a cheaper South Asia set chosen from the visitor's country (the CDN's country header). `/pricing` shows them; checkout and the Stripe customer portal handle paying, switching and cancelling; the webhook (`/api/billing/webhook`) keeps each user's plan in step with Stripe and adds bought credits. Free renders end with a short "Made with Reels Studio" card. Without Stripe keys, payments are simply off.
+
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | Pages (`/projects`, `/projects/[id]` editor) and API routes |
@@ -57,7 +59,7 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 
 ## Not done yet
 
-- No payments yet: plans are changed by an admin. The Free plan's watermark end card is not drawn yet.
+- Card payments only (Stripe); eSewa and Khalti wait for a Nepali business entity.
 - Word timings are spread by word length, not measured; forced alignment (WhisperX) would sync captions exactly.
 - Microsoft's voices go through edge-tts, an unofficial client: check Microsoft's terms before selling videos made with them, or switch to Azure Speech with a key.
 - Posting to Facebook, Instagram, YouTube and TikTok is not built yet.

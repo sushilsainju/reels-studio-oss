@@ -31,6 +31,10 @@ export const env = {
     region: process.env.AWS_REGION || "us-east-1",
   },
 
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY ?? "",
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  },
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID ?? "",
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
@@ -82,4 +86,5 @@ export function directorAllowedFor(email: string | null | undefined) {
   return !!email && env.director.allowedEmails.includes(email.toLowerCase());
 }
 
+export const billingEnabled = () => !!(env.stripe.secretKey && env.stripe.webhookSecret);
 export const googleEnabled = () => !!(env.google.clientId && env.google.clientSecret);

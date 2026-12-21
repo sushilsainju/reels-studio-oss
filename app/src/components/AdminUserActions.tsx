@@ -42,7 +42,7 @@ export function AdminUserActions({ userId, usage }: { userId: string; usage: Usa
         </form>
       </Card>
       <Card title="Plan and access">
-        <Field label="Plan" hint="Credits for a new plan arrive at the next renewal; add credits by hand to bridge. Limits change now.">
+        <Field label="Plan" hint="Limits change now. From Free the period restarts with the new credits; to a bigger plan the difference arrives now; to a smaller one credits follow at renewal. Paid plans normally come from Stripe.">
           <select value={usage.plan.id} disabled={busy} onChange={(e) => act({ action: "plan", plan: e.target.value })} className={inputCls}>
             {PLAN_IDS.map((p) => <option key={p} value={p}>{PLANS[p].name} ({PLANS[p].credits} credits / month)</option>)}
           </select>

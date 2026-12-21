@@ -69,7 +69,7 @@ export type RenderInput = {
   settings: ProjectSettings;
   voice: VoiceRef;
   /** The plan's limits when the render was queued (absent on older rows: no limit). */
-  limits?: { maxSeconds: number; height: number };
+  limits?: { maxSeconds: number; height: number; watermark?: boolean };
 };
 
 /** A render job. The table doubles as the job queue: the worker claims rows with FOR UPDATE SKIP LOCKED. */
@@ -110,11 +110,14 @@ export const subscription = pgTable("subscription", {
   providerCustomerId: text("provider_customer_id"),
   providerSubscriptionId: text("provider_subscription_id"),
   suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  priceSet: text("price_set"),
+  billingCountry: text("billing_country"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export type LedgerReason = "grant" | "spend" | "refund" | "expire" | "top-up" | "admin";
+export type LedgerReason = "grant" | "upgrade" | "spend" | "refund" | "expire" | "top-up" | "admin";
 
 /** Every credit movement. A user's balance is the sum of delta. */
 export const creditLedger = pgTable(
@@ -137,6 +140,13 @@ export const creditLedger = pgTable(
     uniqueIndex("credit_ledger_refund_uq").on(t.renderId).where(sql`reason = 'refund'`),
   ],
 );
+
+/** Stripe events already handled (inserted in the same transaction as their effects). */
+export const billingEvent = pgTable("billing_event", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Monthly allowances other than credits (AI scripts). */
 export const usageCounter = pgTable(

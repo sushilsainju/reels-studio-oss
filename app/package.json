@@ -17,7 +17,8 @@
     "smoke": "tsx scripts/smoke-render.ts",
     "check:captions": "tsx scripts/check-captions.ts",
     "test": "vitest run",
-    "db:verify-existing": "tsx scripts/mark-existing-users-verified.ts"
+    "db:verify-existing": "tsx scripts/mark-existing-users-verified.ts",
+    "stripe:setup": "tsx scripts/stripe-setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",
@@ -36,6 +37,7 @@
     "playwright-core": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "stripe": "^23.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

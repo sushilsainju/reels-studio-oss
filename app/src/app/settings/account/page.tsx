@@ -9,14 +9,14 @@ import { currentUser } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ billing?: string }> }) {
   const user = await currentUser();
   if (!user) redirect("/login");
   const [pw] = await db.select({ id: account.id }).from(account).where(and(eq(account.userId, user.id), eq(account.providerId, "credential"))).limit(1);
   return (
     <>
       <Header email={user.email} />
-      <AccountSettings email={user.email} hasPassword={!!pw} usage={await usageFor(user.id)} />
+      <AccountSettings email={user.email} hasPassword={!!pw} usage={await usageFor(user.id)} billing={(await searchParams).billing} />
     </>
   );
 }

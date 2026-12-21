@@ -42,3 +42,25 @@ export function resetPasswordMail(to: string, name: string, url: string): Mail {
     button: "नयाँ पासवर्ड / New password",
   });
 }
+
+export function receiptMail(to: string, name: string, what: string, amount: string, url: string): Mail {
+  return build(to, `रसिद / Receipt: ${what}`, url, {
+    ne: [`नमस्ते ${name},`, `${what} को ${amount} भुक्तानी पाइयो। धन्यवाद! रसिद तलको लिंकमा छ।`],
+    en: [`Hi ${name},`, `We received ${amount} for ${what}. Thank you! Your receipt is at the link below.`],
+    button: "रसिद हेर्नुहोस् / View receipt",
+  });
+}
+
+export function paymentFailedMail(to: string, name: string, url: string): Mail {
+  return build(to, "भुक्तानी भएन / Your payment didn't go through", url, {
+    ne: [
+      `नमस्ते ${name},`,
+      `${BRAND_NAME} को भुक्तानी कार्डबाट हुन सकेन। हामी केही दिन फेरि प्रयास गर्छौं; त्यतिन्जेल तपाईंको योजना चलिरहन्छ। कार्ड बदल्न तलको लिंक खोल्नुहोस्।`,
+    ],
+    en: [
+      `Hi ${name},`,
+      `Your card payment for ${BRAND_NAME} didn't go through. We'll try again over the next few days and your plan keeps working meanwhile. Open the link below to update your card.`,
+    ],
+    button: "कार्ड बदल्नुहोस् / Update card",
+  });
+}

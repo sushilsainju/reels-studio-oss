@@ -11,6 +11,18 @@ import { voiceLines } from "../lib/tts";
 import { renderFrames } from "./frames";
 import { musicBed } from "./music";
 import type { JobControl } from "./queue";
+import { BRAND_NAME } from "../lib/brand";
+
+const END_CARD_SECONDS = 2;
+/** The app's host for the end card, e.g. "reels.example.com"; nothing for a local install. */
+function siteName() {
+  try {
+    const h = new URL(env.appUrl).hostname;
+    return h === "localhost" || h.startsWith("127.") ? "" : h;
+  } catch {
+    return "";
+  }
+}
 
 /** Template render: voice → timeline → frames in headless Chrome → music + ducking → -14 LUFS MP4 + SRT. */
 export async function renderTemplate(job: RenderRow, ctl: JobControl) {
@@ -52,9 +64,21 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
       shouldStop: () => ctl.canceled,
     });
 
-    // 4. sound: voice track + music bed ducked under the voice
+    // 3b. Free plan: "Made with Reels Studio" end card, drawn by the same pipeline and joined on (same encoder settings, so no re-encode)
+    let picture = video;
+    if (limits?.watermark) {
+      const card = path.join(dir, "endcard.mp4");
+      await renderFrames({ styleId: "_endcard", reel: { width, height, fps: timeline.fps, duration: END_CARD_SECONDS, scenes: [], brand: BRAND_NAME, site: siteName() }, out: card });
+      const list = path.join(dir, "parts.txt");
+      await writeFile(list, `file '${video}'\nfile '${card}'\n`);
+      picture = path.join(dir, "video-card.mp4");
+      await run(env.ffmpeg, ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
+    }
+    const total = timeline.duration + (limits?.watermark ? END_CARD_SECONDS : 0);
+
+    // 4. sound: voice track + music bed ducked under the voice (the music runs on under the end card)
     await ctl.stage("Mixing sound", 0.82);
-    const n = Math.ceil(timeline.duration * SR);
+    const n = Math.ceil(total * SR);
     const voice = new Float32Array(n);
     for (const sc of timeline.scenes) {
       const v = voiced[sc.id];
@@ -66,7 +90,7 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
       const at = Math.floor(sc.voiceStart * SR);
       for (let i = 0; i < samples.length && at + i < n; i++) voice[at + i] += samples[i] * gain;
     }
-    const music = musicBed(style.music ?? "plucks", timeline.duration, timeline.scenes.map((s) => s.start + 0.05));
+    const music = musicBed(style.music ?? "plucks", total, timeline.scenes.map((s) => s.start + 0.05));
     const mixL = new Float32Array(n), mixR = new Float32Array(n);
     const block = Math.floor(SR * 0.02);
     const attack = 1 - Math.exp(-block / (SR * 0.05)), release = 1 - Math.exp(-block / (SR * 0.45));
@@ -91,7 +115,7 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
     await ctl.stage("Finishing", 0.92);
     const out = path.join(dir, "reel.mp4");
     await run(env.ffmpeg, [
-      "-y", "-v", "error", "-i", video, "-i", mix, "-map", "0:v", "-map", "1:a",
+      "-y", "-v", "error", "-i", picture, "-i", mix, "-map", "0:v", "-map", "1:a",
       "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000", "-c:a", "aac", "-b:a", "192k",
       "-movflags", "+faststart", "-shortest", out,
     ]);
