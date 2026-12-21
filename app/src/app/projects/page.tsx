@@ -2,6 +2,7 @@ import { desc, eq, sql } from "drizzle-orm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Header } from "@/components/Header";
+import { ExampleTopics } from "@/components/ExampleTopics";
 import { NewProjectButton } from "@/components/NewProjectButton";
 import { db } from "@/lib/db";
 import { project, render } from "@/lib/db/schema";
@@ -29,7 +30,7 @@ export default async function ProjectsPage() {
           <NewProjectButton />
         </div>
         {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-12 text-center text-zinc-600">No reels yet. Start one with <b>New reel</b>.</div>
+          <ExampleTopics />
         ) : (
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {items.map((p) => (
