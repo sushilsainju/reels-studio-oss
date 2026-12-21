@@ -1,7 +1,7 @@
 /* Diya Glow: maroon and gold, a turning mandala, rising embers and a flickering diya. */
 (function () {
-  const { R, W, H, U, ctx, DEV, clamp, prog, ease, font, wrap, chunkAt, mulberry, start } = Reel;
-  const GOLD = "#F2C46D", CREAM = "#FBEFD9";
+  const { R, W, H, U, ctx, DEV, clamp, prog, ease, font, head, wrap, chunkAt, mulberry, start, accent } = Reel;
+  const GOLD = Reel.accentOn("#3A0D12", "#F2C46D"), CREAM = "#FBEFD9";
   const ratio = W / H;
   const cx = W / 2;
   const portrait = ratio < 0.8, square = !portrait && ratio <= 1.3;
@@ -89,9 +89,9 @@
     if (!text) return;
     const a = ease.out(prog(t, s.start + 0.1, s.start + 0.9)) * (last ? 1 : 1 - prog(t, s.end - 0.45, s.end));
     let size = 92 * U;
-    ctx.font = font(text, size, 700, "Noto Serif Devanagari", "Noto Serif Devanagari");
+    ctx.font = head(text, size, 700, "Noto Serif Devanagari", "Noto Serif Devanagari");
     let lines = wrap(text, mandalaR * 1.6);
-    while (lines.length > 3 && size > 44 * U) { size *= 0.9; ctx.font = font(text, size, 700, "Noto Serif Devanagari", "Noto Serif Devanagari"); lines = wrap(text, mandalaR * 1.6); }
+    while (lines.length > 3 && size > 44 * U) { size *= 0.9; ctx.font = head(text, size, 700, "Noto Serif Devanagari", "Noto Serif Devanagari"); lines = wrap(text, mandalaR * 1.6); }
     const lh = size * 1.3;
     const y0 = mandalaY - ((lines.length - 1) * lh) / 2 + size * 0.35 + (1 - a) * 24 * U;
     ctx.save();

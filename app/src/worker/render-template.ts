@@ -11,8 +11,10 @@ import { renderFrames } from "./frames";
 import { musicBed } from "./music";
 import type { JobControl } from "./queue";
 import { BRAND_NAME } from "../lib/brand";
+import { reelKit } from "../lib/brand-kits";
 
 const END_CARD_SECONDS = 2;
+const OUTRO_SECONDS = 2.5;
 /** The app's host for the end card, e.g. "reels.example.com"; nothing for a local install. */
 function siteName() {
   try {
@@ -52,8 +54,9 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
     await ctl.stage("Drawing frames", 0.12);
     const video = path.join(dir, "video.mp4");
     const poster = path.join(dir, "poster.jpg");
+    const kit = await reelKit(job.input.kit);
     const reel = {
-      width, height, fps: timeline.fps, duration: timeline.duration, title: script.title, language: script.language,
+      width, height, fps: timeline.fps, duration: timeline.duration, title: script.title, language: script.language, kit,
       scenes: timeline.scenes.map((t, i) => ({ ...script.scenes[i], ...t })),
     };
     const first = timeline.scenes[0];
@@ -63,17 +66,27 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
       shouldStop: () => ctl.canceled,
     });
 
-    // 3b. Free plan: "Made with Reels Studio" end card, drawn by the same pipeline and joined on (same encoder settings, so no re-encode)
-    let picture = video;
+    // 3b. cards joined after the reel, drawn by the same pipeline (same encoder settings, so no re-encode):
+    // the brand kit's outro, then the Free plan's "Made with Reels Studio" end card
+    const cards: { file: string; seconds: number }[] = [];
+    if (kit?.outro.enabled) {
+      const file = path.join(dir, "outro.mp4");
+      await renderFrames({ styleId: "_outro", reel: { width, height, fps: timeline.fps, duration: OUTRO_SECONDS, scenes: [], title: script.title, language: script.language, kit }, out: file });
+      cards.push({ file, seconds: OUTRO_SECONDS });
+    }
     if (limits?.watermark) {
-      const card = path.join(dir, "endcard.mp4");
-      await renderFrames({ styleId: "_endcard", reel: { width, height, fps: timeline.fps, duration: END_CARD_SECONDS, scenes: [], brand: BRAND_NAME, site: siteName() }, out: card });
+      const file = path.join(dir, "endcard.mp4");
+      await renderFrames({ styleId: "_endcard", reel: { width, height, fps: timeline.fps, duration: END_CARD_SECONDS, scenes: [], brand: BRAND_NAME, site: siteName() }, out: file });
+      cards.push({ file, seconds: END_CARD_SECONDS });
+    }
+    let picture = video;
+    if (cards.length) {
       const list = path.join(dir, "parts.txt");
-      await writeFile(list, `file '${video}'\nfile '${card}'\n`);
-      picture = path.join(dir, "video-card.mp4");
+      await writeFile(list, [video, ...cards.map((c) => c.file)].map((f) => `file '${f}'`).join("\n") + "\n");
+      picture = path.join(dir, "video-cards.mp4");
       await run(env.ffmpeg, ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", picture]);
     }
-    const total = timeline.duration + (limits?.watermark ? END_CARD_SECONDS : 0);
+    const total = timeline.duration + cards.reduce((a, c) => a + c.seconds, 0);
 
     // 4. sound: voice track + music bed ducked under the voice (the music runs on under the end card)
     await ctl.stage("Mixing sound", 0.82);

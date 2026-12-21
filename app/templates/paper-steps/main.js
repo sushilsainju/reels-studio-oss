@@ -1,7 +1,7 @@
 /* Paper Steps: warm grid paper, black ink, one orange accent for progress. */
 (function () {
-  const { R, W, H, U, ctx, DEV, prog, ease, font, wrap, chunkAt, reveal, start } = Reel;
-  const PAPER = "#F6F5F0", INK = "#141414", GRAPH = "#5A5955", ACC = "#FF4D1A", LIGHT = "#D9D8D3";
+  const { R, W, H, U, ctx, DEV, prog, ease, font, head, wrap, chunkAt, reveal, start, accent, kit } = Reel;
+  const PAPER = "#F6F5F0", INK = "#141414", GRAPH = "#5A5955", ACC = accent("#FF4D1A"), LIGHT = "#D9D8D3";
   const ratio = W / H;
   const m = 72 * U;
   const pad = (n) => String(n).padStart(2, "0");
@@ -17,7 +17,7 @@
     L = { header: 90 * U, headRegion: [130 * U, H * 0.40 - 30 * U], headW: W - 2 * m, headSize: 76 * U, plate: { x: m, y: H * 0.40, w: W - 2 * m, h: H * 0.30 }, cap: { x: m, y: H - 250 * U, w: W - 2 * m, h: 170 * U }, capSize: 42 * U, capChars: 40 };
   }
 
-  const headFont = (text, size) => font(text, size, DEV.test(text) ? 700 : 600, "IBM Plex Sans", "Noto Sans Devanagari");
+  const headFont = (text, size) => head(text, size, DEV.test(text) ? 700 : 600, "IBM Plex Sans", "Noto Sans Devanagari");
   const capFont = (text, size) => font(text, size, 600, "IBM Plex Sans", "Noto Sans Devanagari");
   const mono = (size, w = 400) => `${w} ${Math.round(size)}px "IBM Plex Mono", monospace`;
 
@@ -41,7 +41,8 @@
     let title = (R.title || "").toUpperCase();
     while (title.length > 3 && ctx.measureText(title).width > (W - 2 * m) * 0.68) title = title.slice(0, -2);
     ctx.textAlign = "left"; ctx.fillText(title, m, L.header);
-    ctx.textAlign = "right"; ctx.fillText(`${pad(s.index + 1)} / ${pad(R.scenes.length)}`, W - m, L.header);
+    // a kit logo takes the step counter's place
+    if (!(kit && kit.logo)) { ctx.textAlign = "right"; ctx.fillText(`${pad(s.index + 1)} / ${pad(R.scenes.length)}`, W - m, L.header); }
     ctx.textAlign = "left";
     const y = L.header + 24 * U;
     ctx.fillStyle = "rgba(20,20,20,0.55)"; ctx.fillRect(m, y, W - 2 * m, 1.5 * U);
@@ -171,5 +172,5 @@
     caption(t, s);
   }
 
-  start(draw, ["600 40px 'IBM Plex Sans'", "500 20px 'IBM Plex Mono'", "400 20px 'IBM Plex Mono'", "700 40px 'Noto Sans Devanagari'", "600 40px 'Noto Sans Devanagari'"]);
+  start(draw, ["600 40px 'IBM Plex Sans'", "500 20px 'IBM Plex Mono'", "400 20px 'IBM Plex Mono'", "700 40px 'Noto Sans Devanagari'", "600 40px 'Noto Sans Devanagari'"], { logo: { right: W - m, top: L.header - 52 * U, h: 64 * U, maxW: 220 * U } });
 })();

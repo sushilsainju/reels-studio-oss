@@ -1,9 +1,9 @@
 "use client";
-import { useState } from "react";
-import { Card, inputCls } from "../ui";
+import { useEffect, useState } from "react";
+import { api, Card, inputCls } from "../ui";
 import type { StyleInfo } from "./types";
 
-export function StylePanel({ styles, value, onChange }: { styles: StyleInfo[]; value: string; onChange: (id: string) => void }) {
+export function StylePanel({ styles, value, onChange, kitId, onKit }: { styles: StyleInfo[]; value: string; onChange: (id: string) => void; kitId?: string | null; onKit: (id: string | null) => void }) {
   const current = styles.find((s) => s.id === value);
   const [tab, setTab] = useState<"template" | "director">(current?.kind ?? "template");
   const [category, setCategory] = useState("All");
@@ -58,6 +58,30 @@ export function StylePanel({ styles, value, onChange }: { styles: StyleInfo[]; v
       {current && (
         <p className="mt-3 text-xs text-zinc-600"><b>{current.name}</b> · renders in {current.renderTime}. {current.description}</p>
       )}
+      {tab === "template" && <KitPicker value={kitId ?? null} onChange={onKit} />}
     </Card>
+  );
+}
+
+/** Which brand kit this project's renders use. */
+function KitPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const [kits, setKits] = useState<{ id: string; name: string; primary: string; secondary: string }[] | null>(null);
+  const [max, setMax] = useState(0);
+  useEffect(() => { api<{ kits: { id: string; name: string; primary: string; secondary: string }[]; max: number }>("/api/brand-kits").then((r) => { setKits(r.kits); setMax(r.max); }).catch(() => setKits([])); }, []);
+  if (!kits) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3 text-xs">
+      <span className="text-zinc-600">Brand kit</span>
+      {max === 0 ? <a href="/pricing" className="text-zinc-500 underline">Creator or Pro</a> : !kits.length ? <a href="/settings/brand" className="text-accent underline">Make a brand kit</a> : (
+        <>
+          <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)} className={`${inputCls} w-auto py-1 text-xs`}>
+            <option value="">None</option>
+            {kits.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+          </select>
+          {kits.filter((k) => k.id === value).map((k) => <span key={k.id} className="flex gap-1" aria-hidden><i className="h-4 w-4 rounded" style={{ background: k.primary }} /><i className="h-4 w-4 rounded border border-zinc-200" style={{ background: k.secondary }} /></span>)}
+          <a href="/settings/brand" className="text-zinc-500 underline">Edit</a>
+        </>
+      )}
+    </div>
   );
 }

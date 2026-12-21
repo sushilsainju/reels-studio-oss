@@ -142,7 +142,7 @@ export function Editor({ email, project, styles, voices, voiceProviders, llmProv
         </div>
         <div className="space-y-5">
           <RenderPanel projectId={project.id} title={script.title} settings={settings} setSettings={setSettings} style={style} renders={renders} onRender={startRender} onCancel={async (id) => { await api(`/api/renders/${id}/cancel`, { method: "POST" }); loadRenders(); }} />
-          <StylePanel styles={styles} value={settings.styleId} onChange={(styleId) => setSettings({ ...settings, styleId })} />
+          <StylePanel styles={styles} value={settings.styleId} onChange={(styleId) => setSettings({ ...settings, styleId })} kitId={settings.brandKitId} onKit={(brandKitId) => setSettings({ ...settings, brandKitId })} />
           <VoicePanel voices={voices} providers={voiceProviders} value={settings.voice} language={script.language} onChange={(voice) => setSettings({ ...settings, voice })} />
         </div>
       </main>

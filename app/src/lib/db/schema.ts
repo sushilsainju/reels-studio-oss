@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { KitFontId, KitInput } from "../brand-kit";
 import type { ProjectSettings, Script, Timeline, VoiceRef } from "../script";
 
 // ---- accounts (Better Auth) ----
@@ -70,6 +71,8 @@ export type RenderInput = {
   voice: VoiceRef;
   /** The plan's limits when the render was queued (absent on older rows: no limit). */
   limits?: { maxSeconds: number; height: number; watermark?: boolean };
+  /** The brand kit as it was when the render was queued (src/lib/brand-kits.ts kitSnapshot). */
+  kit?: { primary: string; secondary: string; font: string | null; logoKey: string | null; outro: KitInput["outro"] };
 };
 
 /** A render job. The table doubles as the job queue: the worker claims rows with FOR UPDATE SKIP LOCKED. */
@@ -219,6 +222,21 @@ export const socialPost = pgTable("social_post", {
   error: text("error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("social_post_due_idx").on(t.status, t.scheduledAt), index("social_post_render_idx").on(t.renderId)]);
+
+// ---- brand kits ----
+/** A user's logo, colours, heading font and outro, applied to every template when a project picks it. Creator 1, Pro 5. */
+export const brandKit = pgTable("brand_kit", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  primary: text("primary").notNull().default("#FF4D1A"),
+  secondary: text("secondary").notNull().default("#141414"),
+  font: text("font").$type<KitFontId>().notNull().default("template"),
+  logoKey: text("logo_key"),
+  outro: jsonb("outro").$type<KitInput["outro"]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("brand_kit_user_idx").on(t.userId)]);
 
 export type CostKind = "template" | "director" | "script" | "voice";
 

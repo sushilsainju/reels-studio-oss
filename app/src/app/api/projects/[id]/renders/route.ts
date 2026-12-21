@@ -1,6 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { track } from "@/lib/analytics";
+import { kitSnapshot } from "@/lib/brand-kits";
 import { db } from "@/lib/db";
 import { render } from "@/lib/db/schema";
 import { directorAllowedFor, env } from "@/lib/env";
@@ -45,10 +46,11 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
     const max = Math.min(plan.concurrentRenders, env.render.maxActivePerUser);
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(render)
       .where(and(eq(render.userId, user.id), inArray(render.status, ["queued", "running", "canceling"])));
+    const kit = await kitSnapshot(user.id, settings.brandKitId, plan.features.brandKits > 0);
     if (n >= max) throw new HttpError(429, `You already have ${n} render${n === 1 ? "" : "s"} in progress. Wait for one to finish.`);
     await tx.insert(render).values({
       id: rid, projectId: id, userId: user.id, mode: style.kind,
-      input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height, watermark: plan.watermark } },
+      input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height, watermark: plan.watermark }, kit },
       stage: style.kind === "director" ? "Waiting for a Director slot" : "Waiting in the queue",
     });
     await spend(tx, sub, rid, renderCost(style.kind, settings.voice.provider));
