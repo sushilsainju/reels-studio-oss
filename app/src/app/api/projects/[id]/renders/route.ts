@@ -6,7 +6,7 @@ import { directorAllowedFor, env } from "@/lib/env";
 import { handle, HttpError, requireUser } from "@/lib/http";
 import { spend, SUSPENDED, withUser } from "@/lib/credits";
 import { newId } from "@/lib/ids";
-import { RENDER_COST } from "@/lib/plans";
+import { isPremium, PREMIUM_NEEDS_PAID, renderCost } from "@/lib/plans";
 import { ownedProject, renderDto } from "@/lib/projects";
 import { ScriptSchema, SettingsSchema } from "@/lib/script";
 import { findStyle } from "@/lib/styles";
@@ -40,6 +40,7 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
   const rid = newId();
   await withUser(user.id, async (tx, sub, plan) => {
     if (sub.suspendedAt) throw new HttpError(403, SUSPENDED);
+    if (isPremium(settings.voice.provider) && plan.id === "free") throw new HttpError(402, PREMIUM_NEEDS_PAID);
     const max = Math.min(plan.concurrentRenders, env.render.maxActivePerUser);
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(render)
       .where(and(eq(render.userId, user.id), inArray(render.status, ["queued", "running", "canceling"])));
@@ -49,7 +50,7 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
       input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height, watermark: plan.watermark } },
       stage: style.kind === "director" ? "Waiting for a Director slot" : "Waiting in the queue",
     });
-    await spend(tx, sub, rid, RENDER_COST[style.kind]);
+    await spend(tx, sub, rid, renderCost(style.kind, settings.voice.provider));
   });
   const [row] = await db.select().from(render).where(eq(render.id, rid));
   return NextResponse.json({ render: await renderDto(row) });

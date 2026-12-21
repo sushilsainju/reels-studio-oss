@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { isPremium } from "@/lib/plans";
 import { languageName } from "@/lib/script";
 import { api, Card, Spinner } from "../ui";
 import type { VoiceInfo, VoiceProvider, VoiceRef } from "./types";
@@ -39,7 +40,11 @@ export function VoicePanel({ voices, providers, value, language, onChange }: { v
           if (!list.length) return null;
           return (
             <div key={p.id}>
-              <p className="mb-1 text-xs font-medium text-zinc-500">{p.label}{!p.ok && <span className="ml-1 text-amber-700">· unavailable: {p.reason}</span>}</p>
+              <p className="mb-1 text-xs font-medium text-zinc-500">
+                {p.label}
+                {isPremium(p.id) && <span className="ml-1.5 rounded bg-orange-50 px-1.5 py-0.5 text-[11px] text-orange-800">+1 credit · Creator or Pro</span>}
+                {!p.ok && <span className="ml-1 text-amber-700">· unavailable: {p.reason}</span>}
+              </p>
               <ul className="grid grid-cols-2 gap-1.5">
                 {list.map((v) => {
                   const selected = value.provider === v.provider && value.id === v.id;

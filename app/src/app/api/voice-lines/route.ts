@@ -3,7 +3,9 @@ import path from "node:path";
 import { rm } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { handle, requireUser } from "@/lib/http";
+import { withUser } from "@/lib/credits";
+import { handle, HttpError, requireUser } from "@/lib/http";
+import { isPremium, PREMIUM_NEEDS_PAID } from "@/lib/plans";
 import { rateLimit } from "@/lib/limit";
 import { VoiceRefSchema } from "@/lib/script";
 import { storage } from "@/lib/storage";
@@ -20,6 +22,8 @@ export const POST = handle(async (req: Request) => {
     cacheOnly: z.boolean().optional(),
   }).parse(await req.json());
   if (!body.cacheOnly) await rateLimit(user.id, "voice-lines", 30, 600);
+  // Free plans may play a premium voice's sample (/api/voices/preview), not voice a whole script with it.
+  if (!body.cacheOnly && isPremium(body.voice.provider) && (await withUser(user.id, async (_tx, _sub, plan) => plan.id)) === "free") throw new HttpError(402, PREMIUM_NEEDS_PAID);
   const dir = path.join(os.tmpdir(), `reels-lines-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   try {
     const out = await voiceLines(body.voice, body.lines, dir, { cacheOnly: body.cacheOnly });
