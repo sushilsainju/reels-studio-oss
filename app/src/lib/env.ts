@@ -43,6 +43,22 @@ export const env = {
     clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   },
 
+  /** Posting to Facebook Pages and Instagram (one Meta app; the INSTAGRAM_* names are SupoClipper's and also work). */
+  meta: {
+    appId: process.env.META_APP_ID || process.env.INSTAGRAM_APP_ID || "",
+    appSecret: process.env.META_APP_SECRET || process.env.INSTAGRAM_APP_SECRET || "",
+    /** Facebook Login for Business configuration; without it the login asks for META_SCOPES (development mode). */
+    configId: process.env.META_CONFIG_ID || process.env.INSTAGRAM_CONFIG_ID || "",
+    graph: process.env.META_GRAPH_VERSION || "v23.0",
+  },
+  /** Posting to YouTube; the sign-in Google client works too if it allows our callback URL. */
+  youtube: {
+    clientId: process.env.YOUTUBE_OAUTH_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
+    clientSecret: process.env.YOUTUBE_OAUTH_CLIENT_SECRET || process.env.GOOGLE_CLIENT_SECRET || "",
+  },
+  /** Encrypts social account tokens at rest. */
+  socialKey: process.env.SOCIAL_ENCRYPTION_KEY || process.env.BETTER_AUTH_SECRET || "",
+
   templatesDir: path.join(/* turbopackIgnore: true */ root, "templates"),
   lemoHome,
   pythonBin: process.env.PYTHON_BIN ?? path.join(lemoHome, ".venv", "bin", "python"),
@@ -97,3 +113,5 @@ export function directorAllowedFor(email: string | null | undefined) {
 
 export const billingEnabled = () => !!(env.stripe.secretKey && env.stripe.webhookSecret);
 export const googleEnabled = () => !!(env.google.clientId && env.google.clientSecret);
+export const metaEnabled = () => !!(env.meta.appId && env.meta.appSecret);
+export const youtubeEnabled = () => !!(env.youtube.clientId && env.youtube.clientSecret);

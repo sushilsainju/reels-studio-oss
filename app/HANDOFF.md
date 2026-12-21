@@ -57,12 +57,30 @@ To turn PostHog on:
 1. Make a PostHog project (EU cloud), copy its project API key.
 2. Set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for the US cloud) on the server, then **rebuild**: the key is baked in at build time. Events go through `/ingest` on our own domain.
 
+## Step 7: posting, brand kits, templates (done 21 Dec, branch `step/7-posting-brand-templates`, from `main`)
+
+- **Posting**: connect Facebook Pages + Instagram (one Meta login) and YouTube at `/settings/connections`; "Post…" next to a finished render. Creator posts now; Pro also schedules (up to 60 days). The worker publishes, retries up to 3 times, emails on failure and asks for a new login when a token dies. Tokens are encrypted in the database.
+- **Brand kits**: `/settings/brand` (Creator 1, Pro 5): logo, two colours, heading font, outro card. Picked per project in the Style panel.
+- **Templates**: 7 new ones (News Bulletin, Market Card, Quote Card, Festival Greeting, Top List, Before / After, Product Promo), 10 in all, with previews. Please read their Nepali demo text (`templates/*/demo.js`) and the script hints in their `style.json`.
+- **Not tested for real**: posting has run only against faked APIs, plus the real Graph API turning down a dummy token. The first real post on each platform needs the keys below. Only News Bulletin was rendered end to end; the other six were checked as stills at all three aspects.
+
+To turn on Facebook and Instagram (SupoClipper's Meta app):
+1. In the app at developers.facebook.com, open **Facebook Login for Business → Configurations** and create a new configuration (leave SupoClipper's own one alone). Use a user access token, the assets Pages and Instagram accounts, and these permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `business_management`, `instagram_basic`, `instagram_content_publish`. Put its id in `META_CONFIG_ID`, and the app's id and secret in `META_APP_ID` / `META_APP_SECRET`.
+2. Under **Valid OAuth Redirect URIs** add `https://<your domain>/api/social/callback/meta` (and `http://localhost:3000/api/social/callback/meta` for local tests).
+3. Until **App Review** passes, only people with a role on the app (admins, developers, testers) can connect. Add the beta testers as testers, or submit those permissions for review: Meta asks for a screencast of the posting flow, the privacy policy URL (`/privacy`) and business verification.
+4. Instagram accounts must be business or creator accounts linked to a Facebook Page. Facebook Page Reels must be vertical and 3 to 90 seconds long, which our reels are.
+
+To turn on YouTube:
+1. In Google Cloud, enable the **YouTube Data API v3**, make a web OAuth client with the redirect URI `https://<your domain>/api/social/callback/youtube`, add the scopes `youtube.upload` and `youtube.readonly` to the consent screen, and set `YOUTUBE_OAUTH_CLIENT_ID` / `_SECRET` (or reuse `GOOGLE_CLIENT_ID`).
+2. While the consent screen is in Testing, only listed test users can connect. Google has to verify the app for the upload scope before others can.
+3. Videos uploaded from an API project that has not passed YouTube's API audit are locked to **private**, whatever visibility the user picks. Apply for the audit before launch. The default quota (10,000 units a day) allows only a handful of uploads a day across all users; the audit is also where to ask for more.
+
 ## Backlog, in order
 
-1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).
-4. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
-5. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.
-6. One real Director-mode film (`DIRECTOR_ENABLED=1`, `ANTHROPIC_API_KEY`): only tested with a stand-in for Claude Code.
+1. TikTok posting (Content Posting API: posts stay private until the app passes TikTok's audit).
+2. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
+3. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.
+4. One real Director-mode film (`DIRECTOR_ENABLED=1`, `ANTHROPIC_API_KEY`): only tested with a stand-in for Claude Code.
 
 ## Test script (Nepali, from the 16 Dec test)
 

@@ -1,0 +1,8 @@
+{
+  "id": "product-promo",
+  "name": "Product Promo",
+  "category": "Promotions",
+  "description": "Bold brand colours, drifting shapes, a big offer headline, a spinning price badge and a call-to-action button at the end. Looks best with your brand kit. For shops, menus, offers and launches.",
+  "music": "pulse",
+  "scriptHint": "A short promo for a product, shop or offer. Each scene is one selling point: the heading is the point (2-6 words); labels[0] may be a price or offer for the badge (e.g. 'Rs 999', '20% off'), more labels are short features. The last scene's heading is the call to action (e.g. 'Order now')."
+}

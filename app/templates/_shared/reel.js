@@ -13,7 +13,8 @@
       { id: "c", start: 9.6, end: 14, voiceStart: 9.9, voiceEnd: 12.8, say: "Never force the lid open while there is pressure inside.", heading: "Safety first", accent: "Safety", labels: [] },
     ],
   };
-  const R = window.REEL || DEMO;
+  // window.REEL_DEMO: a template's own demo (its demo.js), used only when the page is opened without a reel
+  const R = window.REEL || window.REEL_DEMO || DEMO;
   R.scenes.forEach((s, i) => {
     s.index = i;
     s.caption = s.caption || s.say || "";
@@ -57,6 +58,46 @@
     const fam = DEV.test(text) ? `"${dev}", "${latin}"` : `"${latin}", "${dev}"`;
     return `${weight} ${Math.round(size)}px ${fam}, sans-serif`;
   }
+
+  // Brand kit (window.REEL.kit, paid plans): colours, a heading font, a logo and an outro. Templates ask for them with
+  // Reel.accent(own) / Reel.accent2(own) and Reel.head(...) instead of hard-coding; the runtime draws the logo itself.
+  const KIT = R.kit || window.__DEMO_KIT || null; // __DEMO_KIT: npm run stills with KIT=1
+  const accent = (own) => (KIT && KIT.primary) || own;
+  const accent2 = (own) => (KIT && KIT.secondary) || own;
+  const luminance = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contrast = (a, b) => { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  /** For text or marks on background bg: the kit colour that reads on it (contrast 3+), else the template's own. */
+  const accentOn = (bg, own) => (KIT ? [KIT.primary, KIT.secondary].find((c) => c && contrast(c, bg) >= 3) : null) || own;
+  /** Like font(), with the kit's heading family first when it has one (the template's families stay as fallbacks). */
+  function head(text, size, weight, latin, dev) {
+    const base = font(text, size, weight, latin, dev);
+    return KIT && KIT.font ? base.replace(`${Math.round(size)}px `, `${Math.round(size)}px "${KIT.font}", `) : base;
+  }
+  /** The logo fitted into a box h tall and at most maxW wide, at (x, top); x is its right edge, or its centre with align "center". */
+  let logoImg = null;
+  function drawLogo(x, top, h, maxW, alpha, align) {
+    if (!logoImg) return;
+    const s = Math.min(h / logoImg.naturalHeight, maxW / logoImg.naturalWidth);
+    const w = logoImg.naturalWidth * s, hh = logoImg.naturalHeight * s;
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 0.92 : alpha;
+    ctx.drawImage(logoImg, align === "center" ? x - w / 2 : x - w, top, w, hh);
+    ctx.restore();
+  }
+
+  /** Wraps text into at most maxLines lines of maxW, shrinking from size down to minSize; sets ctx.font. */
+  function fit(text, fontOf, size, maxW, maxLines, minSize) {
+    ctx.font = fontOf(text, size);
+    let lines = wrap(text, maxW);
+    while (lines.length > maxLines && size > minSize) { size *= 0.92; ctx.font = fontOf(text, size); lines = wrap(text, maxW); }
+    return { lines, size, lh: size * (DEV.test(text) ? 1.36 : 1.18) };
+  }
+  // Where the platforms draw their buttons and caption on a vertical reel; captions and key labels stay clear of it.
+  const SAFE = W / H < 0.8 ? { bottom: 400 * U, right: 140 * U } : { bottom: 90 * U, right: 60 * U };
 
   /** Word-wraps on spaces to maxWidth using the context's current font. */
   function wrap(text, maxWidth) {
@@ -151,12 +192,27 @@
     };
   }
 
-  async function start(draw, fontSpecs) {
+  /**
+   * opts.logo: where the kit's logo goes, { right, top, h, maxW } in pixels, or false when the template draws it itself.
+   * The default is the top-right corner, clear of the platforms' top bar; templates with something there move it.
+   */
+  async function start(draw, fontSpecs, opts) {
+    opts = opts || {};
+    const specs = (fontSpecs || []).slice();
+    if (KIT && KIT.font) specs.push(`600 40px "${KIT.font}"`, `700 40px "${KIT.font}"`, `800 40px "${KIT.font}"`);
     try {
-      await Promise.all((fontSpecs || []).map((f) => document.fonts.load(f, "अआक Aa1")));
+      await Promise.all(specs.map((f) => document.fonts.load(f, "अआक Aa1")));
       await document.fonts.ready;
     } catch (e) { console.warn("font load", e); }
-    window.render = (t) => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; draw(Math.max(0, Math.min(R.duration, t))); };
+    if (KIT && KIT.logo) {
+      try { const img = new Image(); img.src = KIT.logo; await img.decode(); logoImg = img; } catch (e) { console.warn("logo load", e); }
+    }
+    const slot = opts.logo === false ? null : Object.assign({ right: W - 56 * U, top: 72 * U, h: 88 * U, maxW: 240 * U }, opts.logo || {});
+    window.render = (t) => {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      draw(Math.max(0, Math.min(R.duration, t)));
+      if (slot) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.shadowBlur = 0; drawLogo(slot.right, slot.top, slot.h, slot.maxW); }
+    };
     window.DUR = R.duration;
     window.READY = true;
     if (!window.REEL) {
@@ -167,5 +223,5 @@
     }
   }
 
-  window.Reel = { R, W, H, U, ctx, canvas, DEV, clamp, lerp, prog, ease, sceneAt, font, wrap, chunkWords, chunks, chunkAt, endsSentence, activeWord, reveal, mulberry, start };
+  window.Reel = { R, W, H, U, ctx, canvas, DEV, clamp, lerp, prog, ease, sceneAt, font, head, wrap, fit, SAFE, kit: KIT, accent, accent2, accentOn, contrast, drawLogo, chunkWords, chunks, chunkAt, endsSentence, activeWord, reveal, mulberry, start };
 })();

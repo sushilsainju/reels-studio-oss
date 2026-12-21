@@ -1,0 +1,8 @@
+{
+  "id": "top-list",
+  "name": "Top List",
+  "category": "Lists & how-to",
+  "description": "Bold cards with hard shadows: a big numbered card for each item, a list that fills in as you go, and tags. For top 5s, tips, steps and how-tos.",
+  "music": "plucks",
+  "scriptHint": "A numbered list or how-to. The first scene may introduce the list; then each scene is one item or step: the heading names it (2-5 words), the labels are 0-3 short tags (a tool, a time, a price)."
+}

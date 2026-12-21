@@ -36,17 +36,22 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 
 **Billing.** Stripe, with prices in `src/lib/billing.ts`: Creator and Pro monthly or yearly, and credit packs, in a Standard and a cheaper South Asia set chosen from the visitor's country (the CDN's country header). `/pricing` shows them; checkout and the Stripe customer portal handle paying, switching and cancelling; the webhook (`/api/billing/webhook`) keeps each user's plan in step with Stripe and adds bought credits. Free renders end with a short "Made with Reels Studio" card. Without Stripe keys, payments are simply off.
 
+**Posting.** Creator and Pro connect Facebook Pages, Instagram business accounts (through one Meta login) and YouTube channels at `/settings/connections`, then post a finished reel from the editor: now, or scheduled up to 60 days ahead on Pro. The worker publishes due posts every 15 seconds (`social_post` is the queue), retries up to 3 times, never retries after an upload whose answer was lost (it could post twice), and emails the user when a post fails. Tokens are stored encrypted (`SOCIAL_ENCRYPTION_KEY`). Without the Meta or Google keys the Connect buttons say "not set up".
+
+**Brand kits.** Creator gets 1 kit, Pro 5 (`/settings/brand`): a logo (PNG, JPEG or WebP), two colours, a heading font from a bundled list and an optional outro card. A project picks its kit in the Style panel; every template then uses the kit's colours and font, draws the logo, and the outro is joined after the reel.
+
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | Pages (`/projects`, `/projects/[id]` editor) and API routes |
 | `src/components/editor` | Script, timeline, voice, style and render panels |
-| `src/lib` | Database schema (Drizzle), auth (Better Auth), LLM and TTS providers, storage, timeline |
+| `src/lib` | Database schema (Drizzle), auth (Better Auth), LLM and TTS providers, storage, timeline, brand kits |
+| `src/lib/social` | OAuth for Meta and Google, token encryption, publishing to Facebook Reels, Instagram Reels and YouTube, the post queue |
 | `src/worker` | Job queue, template renderer, music synthesis, Director mode |
-| `templates/<id>` | One canvas template per style: `style.json`, `index.html`, `main.js` |
+| `templates/<id>` | One canvas template per style (10): `style.json`, `index.html`, `main.js`, optional `demo.js` |
 
 ### Adding a template
 
-Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`, `music`: `plucks`, `pulse` or `drone`, `scriptHint`) and `main.js`. The page gets `window.REEL` (size, duration, scenes with their times and word timings) and calls `Reel.start(draw, fonts)`; `draw(t)` must always draw the same frame for the same `t`. Preview it by opening the folder through `npm run stills -- <id> 2 5 8`, which writes frames to `/tmp/t/`. For captions use `Reel.chunkAt(scene, t, maxChars)`: it breaks at sentence ends like the SRT does (`npm run check:captions`). Add a 360×640 preview at `public/styles/<id>.jpg`.
+Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`, `music`: `plucks`, `pulse` or `drone`, `scriptHint`), `demo.js` (the scenes it shows when opened without a reel) and `main.js`. The page gets `window.REEL` (size, duration, scenes with their times and word timings) and calls `Reel.start(draw, fonts)`; `draw(t)` must always draw the same frame for the same `t`. Preview it with `npm run stills -- <id> 2 5 8`, which writes frames to `/tmp/t/`; add `SIZE=1080x1080` or `SIZE=1920x1080` for the other aspects and `KIT=1 KIT_LOGO=logo.png` for a demo brand kit. For captions use `Reel.chunkAt(scene, t, maxChars)`: it breaks at sentence ends like the SRT does (`npm run check:captions`). Keep captions out of `Reel.SAFE` (the bottom 400 px and right 140 px of a vertical reel). Take colours through `Reel.accent(own)` / `Reel.accentOn(background, own)` and heading fonts through `Reel.head(...)` so brand kits apply; the runtime draws the kit's logo top right (move it with `Reel.start(draw, fonts, { logo: {...} })`). Add a 360×640 preview at `public/styles/<id>.jpg`.
 
 ## Hosting it for other people
 
@@ -63,4 +68,4 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 - Card payments only (Stripe); eSewa and Khalti wait for a Nepali business entity.
 - Word timings are spread by word length, not measured; forced alignment (WhisperX) would sync captions exactly.
 - Without `AZURE_SPEECH_KEY`, Microsoft's voices need `ALLOW_EDGE_VOICES=true` and go through edge-tts, an unofficial client that is not licensed for commercial use: fine for your own reels, not for a hosted product.
-- Posting to Facebook, Instagram, YouTube and TikTok is not built yet.
+- Posting needs Meta App Review and Google's OAuth verification before strangers can use it (HANDOFF.md, step 7). TikTok is not built yet.

@@ -1,14 +1,15 @@
 /* Bold Captions: dark background, slow colour glows, big word-by-word captions. */
 (function () {
-  const { R, W, H, U, ctx, DEV, clamp, prog, ease, font, start } = Reel;
-  const BG = "#0D0E12", HI = "#FFD43B";
+  const { R, W, H, U, ctx, DEV, clamp, prog, ease, font, start, accent } = Reel;
+  const BG = "#0D0E12", HI = Reel.accentOn("#0D0E12", "#FFD43B");
   const HUES = [[124, 92, 255], [255, 92, 138], [46, 196, 182], [255, 183, 3], [72, 149, 239]];
   const ratio = W / H;
   const m = 80 * U;
   const big = ratio < 0.8 ? 118 * U : ratio > 1.3 ? 104 * U : 96 * U;
   const centerY = ratio < 0.8 ? H * 0.47 : H * 0.52;
   const maxW = W - 2 * m;
-  const bigFont = (w, size) => DEV.test(w) ? `800 ${Math.round(size * 0.86)}px "Noto Sans Devanagari", sans-serif` : `400 ${Math.round(size)}px "Anton", "Noto Sans Devanagari", sans-serif`;
+  const K = Reel.kit && Reel.kit.font ? `"${Reel.kit.font}", ` : "";
+  const bigFont = (w, size) => DEV.test(w) ? `800 ${Math.round(size * 0.86)}px ${K}"Noto Sans Devanagari", sans-serif` : `${K ? 800 : 400} ${Math.round(size)}px ${K}"Anton", "Noto Sans Devanagari", sans-serif`;
   const disp = (w) => (DEV.test(w) ? w : w.toUpperCase());
 
   function glows(t, s) {

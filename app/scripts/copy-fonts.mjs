@@ -10,6 +10,10 @@ const want = [
   ["ibm-plex-sans", /-latin-(400|600)-normal\.woff2$/],
   ["ibm-plex-mono", /-latin-(400|500)-normal\.woff2$/],
   ["anton", /-latin-400-normal\.woff2$/],
+  // brand kit fonts (Latin + Devanagari)
+  ["poppins", /-(devanagari|latin)-(600|700|800)-normal\.woff2$/],
+  ["mukta", /-(devanagari|latin)-(600|700|800)-normal\.woff2$/],
+  ["baloo-2", /-(devanagari|latin)-(600|700|800)-normal\.woff2$/],
 ];
 let n = 0;
 for (const [pkg, re] of want) {

@@ -1,0 +1,8 @@
+{
+  "id": "quote-card",
+  "name": "Quote Card",
+  "category": "Quotes",
+  "description": "Warm paper, a large quotation mark and serif words that darken as they are spoken, signed with the speaker's name. For sayings, motivation and lines from books or people.",
+  "music": "plucks",
+  "scriptHint": "One to three short quotes or sayings. Each scene's narration is the quote itself (one or two sentences); the heading is who said it or where it is from. No labels. Only quote real people with words they actually said."
+}

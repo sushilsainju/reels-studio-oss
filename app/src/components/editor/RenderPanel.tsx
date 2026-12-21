@@ -4,12 +4,14 @@ import { trackClient } from "@/lib/analytics-client";
 import { isPremium, renderCost } from "@/lib/plans";
 import { ASPECTS } from "@/lib/script";
 import { Button, Card, fmtTime, Spinner } from "../ui";
+import { PostButton, PostList, usePosts } from "./PostPanel";
 import type { ProjectSettings, RenderDto, StyleInfo } from "./types";
 
 const STATUS: Record<string, string> = { queued: "bg-zinc-200 text-zinc-700", running: "bg-blue-100 text-blue-800", canceling: "bg-amber-100 text-amber-800", done: "bg-emerald-100 text-emerald-800", failed: "bg-red-100 text-red-800", canceled: "bg-zinc-100 text-zinc-500" };
 
-export function RenderPanel({ settings, setSettings, style, renders, onRender, onCancel }: { settings: ProjectSettings; setSettings: (s: ProjectSettings) => void; style?: StyleInfo; renders: RenderDto[]; onRender: () => Promise<void>; onCancel: (id: string) => void }) {
+export function RenderPanel({ projectId, title, settings, setSettings, style, renders, onRender, onCancel }: { projectId: string; title: string; settings: ProjectSettings; setSettings: (s: ProjectSettings) => void; style?: StyleInfo; renders: RenderDto[]; onRender: () => Promise<void>; onCancel: (id: string) => void }) {
   const [busy, setBusy] = useState(false);
+  const { posts, reload: reloadPosts } = usePosts(projectId);
   const [error, setError] = useState<string | null>(null);
   const director = style?.kind === "director";
   const cost = renderCost(director ? "director" : "template", settings.voice.provider);
@@ -67,7 +69,9 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
                 <div className="mt-2 flex gap-3 text-xs">
                   <a className="text-accent underline" href={withDownload(r.videoUrl)} download onClick={() => trackClient("download", { render_id: r.id, kind: "mp4" })}>Download MP4</a>
                   {r.srtUrl && <a className="text-accent underline" href={withDownload(r.srtUrl)} download>Subtitles (.srt)</a>}
+                  <PostButton renderId={r.id} title={title} onPosted={reloadPosts} />
                 </div>
+                <PostList posts={posts.filter((p) => p.renderId === r.id)} onChange={reloadPosts} />
               </>
             )}
             {r.status === "failed" && <p className="mt-2 text-xs text-red-700">{r.error}</p>}

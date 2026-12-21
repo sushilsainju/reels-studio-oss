@@ -28,6 +28,8 @@ export const SettingsSchema = z.object({
   styleId: z.string().min(1).max(80).default("paper-steps"),
   voice: VoiceRefSchema,
   music: z.number().min(0).max(1).default(0.5),
+  /** The brand kit to apply, if any (paid plans). */
+  brandKitId: z.string().max(40).nullable().optional(),
 });
 
 export type Scene = z.infer<typeof SceneSchema>;

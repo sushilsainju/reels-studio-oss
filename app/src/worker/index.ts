@@ -5,6 +5,7 @@ import { captureError, track } from "../lib/analytics";
 import { recordCost } from "../lib/costs";
 import { refundRenders } from "../lib/credits";
 import { ttsEngine } from "../lib/voices";
+import { claimDue, failStalePosts, runPost } from "../lib/social/posts";
 import { claim, failStale, JobControl } from "./queue";
 import { renderDirector } from "./render-director";
 import { renderTemplate } from "./render-template";
@@ -49,11 +50,24 @@ async function loop(mode: "template" | "director", n: number) {
   }
 }
 
+/** Publishes due social posts one at a time, next to the render slots. */
+async function postLoop() {
+  while (!stopping) {
+    let id: string | null = null;
+    try { id = await claimDue(); }
+    catch (e) { console.error("[post] queue error", e); }
+    if (!id) { await sleep(15_000); continue; }
+    const t0 = Date.now();
+    const outcome = await runPost(id).catch((e) => { captureError(e, { post_id: id }); return "failed"; });
+    console.log(`[post] ${id} ${outcome} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+}
+
 async function main() {
-  const sweep = async () => { await failStale(15); await refundRenders(); };
+  const sweep = async () => { await failStale(15); await refundRenders(); await failStalePosts(); };
   await sweep();
   setInterval(() => sweep().catch((e) => console.error("sweep failed", e)), 60_000).unref();
-  const loops: Promise<void>[] = [];
+  const loops: Promise<void>[] = [postLoop()];
   for (let i = 0; i < Math.max(1, env.render.concurrency); i++) loops.push(loop("template", i + 1));
   if (env.director.enabled) for (let i = 0; i < Math.max(1, env.director.concurrency); i++) loops.push(loop("director", i + 1));
   console.log(`Reels worker ready: ${env.render.concurrency} template slot(s)${env.director.enabled ? `, ${env.director.concurrency} director slot(s)` : ", Director mode off"}.`);

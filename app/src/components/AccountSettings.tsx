@@ -30,6 +30,14 @@ export function AccountSettings({ email, hasPassword, usage, billing }: { email:
       {billing === "subscribed" && <InfoNote>धन्यवाद! भुक्तानी भयो। योजना देखिन केही सेकेन्ड लाग्न सक्छ; नदेखिए पेज रिफ्रेस गर्नुहोस्। / Thank you, payment received. Your plan can take a few seconds to show; refresh if it hasn't.</InfoNote>}
       {billing === "topped-up" && <InfoNote>धन्यवाद! क्रेडिट थपियो। / Thank you, your credits are on their way; refresh in a few seconds if they haven&apos;t appeared.</InfoNote>}
       <PlanCard usage={usage} />
+      <Card title="ब्रान्ड किट / Brand kits">
+        <p className="mb-3 text-sm text-zinc-700">Your logo, colours, heading font and outro on every template.</p>
+        <a href="/settings/brand" className="inline-flex rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">Manage brand kits</a>
+      </Card>
+      <Card title="सामाजिक खाता / Connected accounts">
+        <p className="mb-3 text-sm text-zinc-700">Facebook Pages, Instagram and YouTube to post your reels to.</p>
+        <a href="/settings/connections" className="inline-flex rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">Manage connections</a>
+      </Card>
       <Card title="तपाईंको डाटा / Your data">
         <p className="mb-3 text-sm text-zinc-700">तपाईंका सबै प्रोजेक्ट, स्क्रिप्ट र भिडियो लिंक एउटा फाइलमा। / All your projects, scripts and video links in one file.</p>
         <a href="/api/account/export" className="inline-flex rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import type { KitFontId, KitInput } from "../brand-kit";
 import type { ProjectSettings, Script, Timeline, VoiceRef } from "../script";
 
 // ---- accounts (Better Auth) ----
@@ -70,6 +71,8 @@ export type RenderInput = {
   voice: VoiceRef;
   /** The plan's limits when the render was queued (absent on older rows: no limit). */
   limits?: { maxSeconds: number; height: number; watermark?: boolean };
+  /** The brand kit as it was when the render was queued (src/lib/brand-kits.ts kitSnapshot). */
+  kit?: { primary: string; secondary: string; font: string | null; logoKey: string | null; outro: KitInput["outro"] };
 };
 
 /** A render job. The table doubles as the job queue: the worker claims rows with FOR UPDATE SKIP LOCKED. */
@@ -179,6 +182,61 @@ export const feedback = pgTable("feedback", {
   message: text("message").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---- social posting ----
+export type SocialProvider = "facebook" | "instagram" | "youtube";
+
+/** A Facebook Page, Instagram business account or YouTube channel the user connected. Tokens are encrypted (src/lib/social/crypto.ts). */
+export const socialAccount = pgTable("social_account", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<SocialProvider>().notNull(),
+  externalId: text("external_id").notNull(),
+  name: text("name").notNull(),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  status: text("status").$type<"ok" | "reauth">().notNull().default("ok"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("social_account_unique").on(t.userId, t.provider, t.externalId)]);
+
+export type PostStatus = "scheduled" | "publishing" | "published" | "failed" | "canceled";
+
+/** One reel going to one account. "Post now" is a post scheduled for now; the worker publishes due posts (src/worker/social.ts). */
+export const socialPost = pgTable("social_post", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  renderId: text("render_id").notNull().references(() => render.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => socialAccount.id, { onDelete: "cascade" }),
+  title: text("title").notNull().default(""),
+  caption: text("caption").notNull().default(""),
+  privacy: text("privacy").$type<"public" | "unlisted" | "private">().notNull().default("public"),
+  status: text("status").$type<PostStatus>().notNull().default("scheduled"),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull().defaultNow(),
+  attempts: integer("attempts").notNull().default(0),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  externalId: text("external_id"),
+  url: text("url"),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("social_post_due_idx").on(t.status, t.scheduledAt), index("social_post_render_idx").on(t.renderId)]);
+
+// ---- brand kits ----
+/** A user's logo, colours, heading font and outro, applied to every template when a project picks it. Creator 1, Pro 5. */
+export const brandKit = pgTable("brand_kit", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  primary: text("primary").notNull().default("#FF4D1A"),
+  secondary: text("secondary").notNull().default("#141414"),
+  font: text("font").$type<KitFontId>().notNull().default("template"),
+  logoKey: text("logo_key"),
+  outro: jsonb("outro").$type<KitInput["outro"]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("brand_kit_user_idx").on(t.userId)]);
 
 export type CostKind = "template" | "director" | "script" | "voice";
 
