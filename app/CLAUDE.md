@@ -39,7 +39,7 @@ Check video output with `ffprobe` and `ffmpeg -i reel.mp4 -af ebur128=peak=true 
 - Templates take colours through `Reel.accent()`/`Reel.accentOn()` and heading fonts through `Reel.head()` so brand kits apply, and keep captions out of `Reel.SAFE`. Check new layouts at 9:16, 1:1 and 16:9 (`SIZE=` for `npm run stills`).
 - Social tokens are stored only through `seal()` (`src/lib/social/crypto.ts`) and never sent to the browser or logged. A post whose upload answer was lost is never retried (it could post twice): it fails and the user checks.
 - Storage keys go through `isSafeKey()`; user files live under `u/<userId>/…`. Never build a file path from user input without it.
-- A user's plan changes only through `changePlan()` (Stripe webhook, admin or the beta grant), so credits follow the plan rules. The beta ends lazily in `withUser()`.
+- A user's plan changes only through `changePlan()` (Stripe webhook, admin, the beta grant, or `grantAdminPlan()`, which gives accounts in `ADMIN_EMAILS` Pro when they sign up), so credits follow the plan rules. The beta ends lazily in `withUser()`.
 - Analytics identify users by id only; never send an email or script text to PostHog.
 - A hosted server never calls the Edge voice service: it isn't licensed for commercial use. Microsoft voices go through Azure; Edge only with `ALLOW_EDGE_VOICES=true`.
 - Premium voices (`PREMIUM_PROVIDERS` in `plans.ts`) cost +1 credit (`renderCost()`) and need a paid plan, except the sample.
