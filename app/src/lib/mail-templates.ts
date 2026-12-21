@@ -64,3 +64,23 @@ export function paymentFailedMail(to: string, name: string, url: string): Mail {
     button: "कार्ड बदल्नुहोस् / Update card",
   });
 }
+
+export function inviteMail(to: string, name: string, url: string, code: string, days: number): Mail {
+  return build(to, `${BRAND_NAME} बिटामा स्वागत छ / You're invited to the ${BRAND_NAME} beta`, url, {
+    ne: [
+      `नमस्ते ${name},`,
+      `${BRAND_NAME} को बिटामा तपाईंलाई निम्तो छ। तलको लिंकबाट खाता खोल्नुहोस्; पहिलो ${days} दिन Creator योजना निःशुल्क हुन्छ।`,
+      `निम्तो कोड: ${code}`,
+    ],
+    en: [
+      `Hi ${name},`,
+      `You're invited to the ${BRAND_NAME} beta. Create your account with the link below; the Creator plan is free for your first ${days} days.`,
+      `Invite code: ${code}`,
+    ],
+    button: "खाता खोल्नुहोस् / Create your account",
+  });
+}
+
+export function feedbackMail(to: string, from: string, page: string, message: string): Mail {
+  return build(to, `Feedback from ${from}`, page, { ne: [`${from} लेख्नुहुन्छ:`], en: [message], button: "Open the page" });
+}

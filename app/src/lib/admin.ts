@@ -47,3 +47,41 @@ export async function costReport(days = 30): Promise<CostRow[]> {
     ORDER BY array_position(ARRAY['template','director','script','voice'], kind), plan, tts_engine`);
   return r.rows;
 }
+
+export type BetaReview = {
+  signups: number; activated: number; activeUsers: number; renders: number; done: number; failed: number;
+  templateReelUsd: number | null; feedback: number; betaUsers: number;
+};
+
+/**
+ * The weekly beta review over the last `days` days: sign-ups and how many made a finished reel within 24 h (activation),
+ * renders per active user, failure rate (canceled ones left out), cost per finished template reel, feedback.
+ */
+export async function betaReview(days: number): Promise<BetaReview> {
+  const since = sql`now() - make_interval(days => ${days})`;
+  const r = await db.execute<BetaReview>(sql`
+    SELECT
+      (SELECT count(*) FROM "user" WHERE created_at > ${since})::int AS signups,
+      (SELECT count(*) FROM "user" u WHERE u.created_at > ${since} AND EXISTS (
+        SELECT 1 FROM render r WHERE r.user_id = u.id AND r.status = 'done' AND r.finished_at <= u.created_at + interval '24 hours'))::int AS activated,
+      (SELECT count(DISTINCT user_id) FROM render WHERE created_at > ${since})::int AS "activeUsers",
+      (SELECT count(*) FROM render WHERE created_at > ${since})::int AS renders,
+      (SELECT count(*) FROM render WHERE created_at > ${since} AND status = 'done')::int AS done,
+      (SELECT count(*) FROM render WHERE created_at > ${since} AND status = 'failed')::int AS failed,
+      (SELECT avg(usd)::float FROM job_cost WHERE created_at > ${since} AND kind = 'template' AND status = 'done') AS "templateReelUsd",
+      (SELECT count(*) FROM feedback WHERE created_at > ${since})::int AS feedback,
+      (SELECT count(*) FROM subscription WHERE provider = 'beta')::int AS "betaUsers"`);
+  return r.rows[0];
+}
+
+export const listWaitlist = () => db.execute<{ id: number; email: string; name: string; about: string | null; createdAt: Date; invitedAt: Date | null; joined: boolean }>(sql`
+  SELECT w.id, w.email, w.name, w.about, w.created_at AS "createdAt", w.invited_at AS "invitedAt",
+    EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email) = w.email) AS joined
+  FROM waitlist w ORDER BY w.invited_at IS NOT NULL, w.created_at LIMIT 300`).then((r) => r.rows);
+
+export const listInvites = () => db.execute<{ code: string; label: string | null; maxUses: number; uses: number; createdAt: Date }>(sql`
+  SELECT code, label, max_uses AS "maxUses", uses, created_at AS "createdAt" FROM invite ORDER BY created_at DESC LIMIT 100`).then((r) => r.rows);
+
+export const listFeedback = () => db.execute<{ id: number; email: string | null; page: string | null; message: string; createdAt: Date }>(sql`
+  SELECT f.id, u.email, f.page, f.message, f.created_at AS "createdAt" FROM feedback f LEFT JOIN "user" u ON u.id = f.user_id
+  ORDER BY f.created_at DESC LIMIT 50`).then((r) => r.rows);

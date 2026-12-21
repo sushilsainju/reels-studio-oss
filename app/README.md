@@ -55,7 +55,8 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 - Use a managed Postgres and `STORAGE_DRIVER=s3` so the web app and workers share files.
 - Run as many template workers as you need (`RENDER_CONCURRENCY` per worker); each render takes about one CPU core for 20–60 seconds.
 - Run Director workers separately, each in its own container with no host mounts: Claude Code gets shell access there, and every film costs Anthropic API credits. Limit who can use it with `DIRECTOR_ALLOWED_EMAILS`.
-- Set `SIGNUP_ENABLED=0` for invite-only, and put the app behind HTTPS.
+- Put the app behind HTTPS. `SIGNUP_ENABLED=invite` runs a private beta: people join the waitlist at `/waitlist`, admins invite them from `/admin/beta` (or make a shared code there), and invited users get Creator free for `BETA_DAYS` days, then drop to Free. `SIGNUP_ENABLED=0` closes sign-up.
+- Product analytics and error tracking: set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for the US cloud) before `npm run build`. Off when empty. Users are identified by id only; inputs are masked in session recordings.
 
 ## Not done yet
 

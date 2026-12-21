@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PLAN_PRICES, TOP_UPS, usd, type Interval, type PaidPlan, type PriceSet, type TopUpPack } from "@/lib/billing";
 import type { Usage } from "@/lib/credits";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { trackClient } from "@/lib/analytics-client";
 import { ErrorNote } from "./AuthForm";
 
 type Props = { set: PriceSet; signedIn: boolean; usage: Usage | null; billingOn: boolean };
@@ -31,6 +32,7 @@ export function PricingTable({ set, signedIn, usage, billingOn }: Props) {
   const paid = current && current !== "free";
 
   async function go(path: string, body?: object, key = path) {
+    trackClient("upgrade_click", { from: "pricing", target: path.endsWith("portal") ? "portal" : (body as { plan?: string; pack?: string } | undefined)?.plan ?? `topup_${(body as { pack?: string } | undefined)?.pack}`, interval });
     setBusy(key); setError(null);
     const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));

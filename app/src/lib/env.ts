@@ -9,7 +9,10 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost:5432/reels",
   appUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
-  signupEnabled: process.env.SIGNUP_ENABLED !== "0",
+  /** SIGNUP_ENABLED: 1 (default) anyone, 0 nobody, invite: only with an invite code (private beta). */
+  signupMode: (process.env.SIGNUP_ENABLED === "0" ? "closed" : process.env.SIGNUP_ENABLED === "invite" ? "invite" : "open") as "open" | "closed" | "invite",
+  /** Days of free Creator for someone who signs up with an invite. */
+  betaDays: Number(process.env.BETA_DAYS ?? 28),
 
   storageDriver: (process.env.STORAGE_DRIVER ?? "local") as "local" | "s3",
   storageDir: path.resolve(/* turbopackIgnore: true */ root, process.env.STORAGE_DIR ?? "data/storage"),

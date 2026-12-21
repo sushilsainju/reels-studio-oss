@@ -95,9 +95,16 @@ export async function changePlan(tx: Tx, sub: Subscription, to: PlanId, fields: 
 /** Runs fn in a transaction that holds the user's lock, with their current subscription and plan. */
 export function withUser<T>(userId: string, fn: (tx: Tx, sub: Subscription, plan: Plan) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {
-    const sub = await ensurePeriod(tx, userId);
+    let sub = await ensurePeriod(tx, userId);
+    // A private beta ends lazily, like a period: the next time the user does anything.
+    if (sub.provider === "beta" && sub.betaEndsAt && sub.betaEndsAt <= new Date()) sub = await changePlan(tx, sub, "free", { provider: null, betaEndsAt: null });
     return fn(tx, sub, planFor(sub.plan));
   });
+}
+
+/** Private beta: Creator for free for `days`, through the normal plan rules (fresh period, Creator credits). */
+export function grantBeta(userId: string, days: number): Promise<Subscription> {
+  return withUser(userId, (tx, sub) => changePlan(tx, sub, "creator", { provider: "beta", betaEndsAt: new Date(Date.now() + days * 86_400_000) }));
 }
 
 export async function balance(tx: Tx, userId: string): Promise<number> {

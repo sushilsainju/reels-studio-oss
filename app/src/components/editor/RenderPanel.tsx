@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { trackClient } from "@/lib/analytics-client";
 import { isPremium, renderCost } from "@/lib/plans";
 import { ASPECTS } from "@/lib/script";
 import { Button, Card, fmtTime, Spinner } from "../ui";
@@ -41,7 +42,7 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
         {busy ? <><Spinner /> Starting…</> : director ? `🎬 Direct with Claude (${style?.renderTime})` : `Render video (${style?.renderTime ?? "1–3 min"})`}
         {!busy && <span className="ml-1 opacity-70">· {cost} credit{cost === 1 ? "" : "s"}{isPremium(settings.voice.provider) ? " (premium voice +1)" : ""}</span>}
       </Button>
-      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}{/credits/i.test(error) && <> <a href="/pricing" className="font-medium underline">See plans and credit packs</a></>}</p>}
+      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}{/credits/i.test(error) && <> <a href="/pricing" className="font-medium underline" onClick={() => trackClient("upgrade_click", { from: "render_error" })}>See plans and credit packs</a></>}</p>}
 
       <ul className="mt-4 space-y-3">
         {renders.map((r) => (
@@ -64,7 +65,7 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
               <>
                 <video src={r.videoUrl} poster={r.posterUrl ?? undefined} controls playsInline className={`mt-2 w-full rounded-md bg-black ${r.aspect === "9:16" ? "mx-auto max-h-[520px] w-auto" : ""}`} />
                 <div className="mt-2 flex gap-3 text-xs">
-                  <a className="text-accent underline" href={withDownload(r.videoUrl)} download>Download MP4</a>
+                  <a className="text-accent underline" href={withDownload(r.videoUrl)} download onClick={() => trackClient("download", { render_id: r.id, kind: "mp4" })}>Download MP4</a>
                   {r.srtUrl && <a className="text-accent underline" href={withDownload(r.srtUrl)} download>Subtitles (.srt)</a>}
                 </div>
               </>
