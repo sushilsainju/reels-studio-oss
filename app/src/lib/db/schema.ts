@@ -69,7 +69,7 @@ export type RenderInput = {
   settings: ProjectSettings;
   voice: VoiceRef;
   /** The plan's limits when the render was queued (absent on older rows: no limit). */
-  limits?: { maxSeconds: number; height: number };
+  limits?: { maxSeconds: number; height: number; watermark?: boolean };
 };
 
 /** A render job. The table doubles as the job queue: the worker claims rows with FOR UPDATE SKIP LOCKED. */

@@ -109,10 +109,10 @@ export function PricingTable({ set, signedIn, usage, billingOn }: Props) {
             return (
               <div key={pack} className="flex items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4">
                 <div>
-                  <p className="font-semibold tabular-nums">{t.credits} credits · {usd(t.price[set])}</p>
-                  <p className="text-xs text-zinc-600">{usd(Math.round(t.price[set] / t.credits))} each</p>
+                  <p className="font-semibold tabular-nums">{t.credits} credits</p>
+                  <p className="text-sm tabular-nums text-zinc-700">{usd(t.price[set])} <span className="text-xs text-zinc-500">· {usd(Math.round(t.price[set] / t.credits))} each</span></p>
                 </div>
-                <div className="w-36">
+                <div className="w-32 shrink-0">
                   {!signedIn ? <Link href="/signup" className={secondary}>Sign up</Link>
                     : !billingOn ? <button className={secondary} disabled>Not set up</button>
                     : <button className={secondary} disabled={!!busy} onClick={() => go("/api/billing/checkout", { kind: "topup", pack }, `topup-${pack}`)}>{busy === `topup-${pack}` ? "Opening…" : "किन्नुहोस् / Buy"}</button>}

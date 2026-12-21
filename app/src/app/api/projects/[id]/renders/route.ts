@@ -46,7 +46,7 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
     if (n >= max) throw new HttpError(429, `You already have ${n} render${n === 1 ? "" : "s"} in progress. Wait for one to finish.`);
     await tx.insert(render).values({
       id: rid, projectId: id, userId: user.id, mode: style.kind,
-      input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height } },
+      input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height, watermark: plan.watermark } },
       stage: style.kind === "director" ? "Waiting for a Director slot" : "Waiting in the queue",
     });
     await spend(tx, sub, rid, RENDER_COST[style.kind]);
