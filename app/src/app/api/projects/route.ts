@@ -7,6 +7,7 @@ import { EXAMPLES, exampleProject } from "@/lib/examples";
 import { handle, HttpError, requireUser } from "@/lib/http";
 import { newId, sceneId } from "@/lib/ids";
 import { defaultSettings, emptyScript, ScriptSchema } from "@/lib/script";
+import { getT } from "@/lib/i18n/server";
 
 export const GET = handle(async () => {
   const user = await requireUser();
@@ -22,7 +23,7 @@ export const POST = handle(async (req: Request) => {
     example: z.object({ id: z.string().max(40), language: z.enum(["ne", "en"]) }).optional(),
   }).parse(await req.json().catch(() => ({})));
   const ex = body.example && EXAMPLES.find((e) => e.id === body.example!.id);
-  if (body.example && !ex) throw new HttpError(400, "Unknown example.");
+  if (body.example && !ex) throw new HttpError(400, (await getT()).errors.unknownExample);
   const { script, settings } = ex ? exampleProject(ex, body.example!.language, sceneId) : { script: emptyScript(sceneId()), settings: defaultSettings() };
   if (body.title) script.title = body.title;
   const id = newId();

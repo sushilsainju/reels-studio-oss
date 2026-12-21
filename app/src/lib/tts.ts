@@ -8,6 +8,8 @@ import { normalizeSpeech, probeDuration, run } from "./media";
 import type { VoiceRef } from "./script";
 import { storage } from "./storage";
 import { findVoice, providerAvailable, ttsEngine } from "./voices";
+import { fmt } from "./i18n";
+import { getT } from "./i18n/server";
 
 export type Line = { id: string; text: string };
 export type VoicedLine = { file: string; duration: number; key: string };
@@ -22,9 +24,9 @@ export const cacheKey = (v: VoiceRef, text: string) => `cache/tts/${ttsEngine(v.
  * Writes <outDir>/<line.id>.wav (24 kHz mono, silence trimmed) and returns its duration.
  */
 export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string, opts: { cacheOnly?: boolean; onSynthesized?: (chars: number) => void } = {}): Promise<Record<string, VoicedLine>> {
-  if (!findVoice(voice)) throw new HttpError(400, `Unknown voice ${voice.provider}/${voice.id}.`);
+  if (!findVoice(voice)) throw new HttpError(400, fmt((await getT()).errors.unknownVoiceId, { voice: `${voice.provider}/${voice.id}` }));
   const avail = providerAvailable(voice.provider);
-  if (!avail.ok) throw new HttpError(400, `That voice is not available on this server: ${avail.reason}.`);
+  if (!avail.ok) throw new HttpError(400, fmt((await getT()).errors.voiceNotOnServer, { reason: avail.reason ?? "" }));
   await mkdir(outDir, { recursive: true });
 
   const result: Record<string, VoicedLine> = {};
@@ -89,8 +91,8 @@ async function synthLemo(voice: VoiceRef, lines: Line[], dir: string) {
     await run(env.pythonBin, [script, json, out], { cwd: env.lemoHome, timeoutMs: 10 * 60_000 });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (/could not reach|network/i.test(msg)) throw new HttpError(502, "Could not reach Microsoft's speech service. Check the server's internet connection.");
-    throw new HttpError(500, `Voice generation failed: ${msg.slice(-400)}`);
+    if (/could not reach|network/i.test(msg)) throw new HttpError(502, (await getT()).errors.speechUnreachable);
+    throw new HttpError(500, fmt((await getT()).errors.voiceFailed, { msg: msg.slice(-400) }));
   }
   for (const l of lines) await copyFile(path.join(out, `${l.id}.wav`), path.join(dir, `${l.id}.wav`));
 }
@@ -118,7 +120,7 @@ async function azureTts(voice: VoiceRef, text: string, rawFile: string): Promise
     signal: AbortSignal.timeout(60_000),
   });
   if (r.status === 401 || r.status === 403) throw new HttpError(502, "Azure Speech rejected the key. Check AZURE_SPEECH_KEY and AZURE_SPEECH_REGION.");
-  if (r.status === 429) throw new HttpError(429, "The speech service is busy. Try again in a minute.");
+  if (r.status === 429) throw new HttpError(429, (await getT()).errors.speechBusy);
   if (!r.ok) throw new HttpError(502, `Azure Speech returned ${r.status}: ${(await r.text()).slice(0, 300)}`);
   await writeFile(rawFile, Buffer.from(await r.arrayBuffer()));
   return {};
@@ -135,7 +137,7 @@ async function geminiTts(voice: VoiceRef, text: string, rawFile: string): Promis
     signal: AbortSignal.timeout(120_000),
   });
   const body = await r.text();
-  if (r.status === 429) throw new HttpError(429, "Gemini TTS quota reached for today. Try another voice or come back later.");
+  if (r.status === 429) throw new HttpError(429, (await getT()).errors.geminiQuota);
   if (!r.ok) throw new HttpError(502, `Gemini TTS returned ${r.status}: ${body.slice(0, 300)}`);
   const j = JSON.parse(body);
   const part = (j.candidates?.[0]?.content?.parts ?? []).find((p: { inlineData?: unknown }) => p.inlineData);

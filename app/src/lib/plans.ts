@@ -38,6 +38,5 @@ export const RENDER_COST = { template: 1, director: 20 } as const;
 /** Voices from paid APIs (OpenAI, Gemini): +1 credit a render, and Creator or Pro. */
 export const PREMIUM_PROVIDERS: readonly string[] = ["openai", "gemini"];
 export const PREMIUM_VOICE_COST = 1;
-export const PREMIUM_NEEDS_PAID = "Premium voices (OpenAI, Gemini) need the Creator or Pro plan. Pick a Microsoft voice, or upgrade on the Pricing page.";
 export const isPremium = (provider: string) => PREMIUM_PROVIDERS.includes(provider);
 export const renderCost = (kind: keyof typeof RENDER_COST, voiceProvider: string) => RENDER_COST[kind] + (isPremium(voiceProvider) ? PREMIUM_VOICE_COST : 0);

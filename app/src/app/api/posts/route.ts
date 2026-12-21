@@ -10,6 +10,8 @@ import { ownedProject } from "@/lib/projects";
 import { rateLimit } from "@/lib/limit";
 import { planFor } from "@/lib/plans";
 import { createPosts, listPosts, MAX_SCHEDULE_DAYS } from "@/lib/social/posts";
+import { fmt } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 
 const Body = z.object({
   renderId: z.string().min(1).max(40),
@@ -26,13 +28,13 @@ export const POST = handle(async (req: Request) => {
   await rateLimit(user.id, "post", 30, 3600);
   const body = Body.parse(await req.json());
   const features = planFor((await usageFor(user.id)).plan.id).features;
-  if (!features.post) throw new HttpError(402, "Posting from the app needs Creator or Pro.");
+  if (!features.post) throw new HttpError(402, (await getT()).errors.postNeedsPaid);
   let scheduledAt: Date | undefined;
   if (body.scheduledAt) {
     scheduledAt = new Date(body.scheduledAt);
     const ahead = scheduledAt.getTime() - Date.now();
-    if (ahead > 120_000 && !features.schedule) throw new HttpError(402, "Scheduling posts needs Pro.");
-    if (ahead > MAX_SCHEDULE_DAYS * 86_400_000) throw new HttpError(400, `Schedule at most ${MAX_SCHEDULE_DAYS} days ahead.`);
+    if (ahead > 120_000 && !features.schedule) throw new HttpError(402, (await getT()).errors.scheduleNeedsPro);
+    if (ahead > MAX_SCHEDULE_DAYS * 86_400_000) throw new HttpError(400, fmt((await getT()).errors.scheduleTooFar, { n: MAX_SCHEDULE_DAYS }));
     if (ahead < 0) scheduledAt = undefined;
   }
   const ids = await createPosts(user.id, { ...body, scheduledAt });

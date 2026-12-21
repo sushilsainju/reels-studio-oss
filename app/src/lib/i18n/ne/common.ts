@@ -1,0 +1,25 @@
+import type { Dict } from "../en";
+
+export const common: Dict["common"] = {
+  account: "खाता",
+  signOut: "साइन आउट",
+  signIn: "साइन इन",
+  signUp: "खाता खोल्नुहोस्",
+  pricing: "मूल्य",
+  feedback: "सुझाव",
+  save: "सेभ गर्नुहोस्",
+  saved: "सेभ भयो।",
+  cancel: "रद्द गर्नुहोस्",
+  delete: "मेटाउनुहोस्",
+  edit: "सम्पादन",
+  close: "बन्द गर्नुहोस्",
+  back: "पछाडि",
+  loading: "लोड हुँदैछ…",
+  none: "कुनै पनि होइन",
+  error: "केही गडबड भयो। फेरि प्रयास गर्नुहोस्।",
+  credits: "{n} क्रेडिट",
+  credit1: "१ क्रेडिट",
+  renews: "{date} मा नवीकरण",
+  language: "भाषा",
+  seePlans: "प्लानहरू हेर्नुहोस्",
+};

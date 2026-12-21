@@ -1,5 +1,6 @@
 import { pool } from "./db";
 import { HttpError } from "./http-error";
+import { getT } from "./i18n/server";
 
 /** Fixed-window rate limit per user and action, kept in Postgres so it holds across several web servers. */
 export async function rateLimit(userId: string, action: string, max: number, windowSec: number) {
@@ -11,5 +12,5 @@ export async function rateLimit(userId: string, action: string, max: number, win
      RETURNING count`,
     [`${userId}:${action}`, windowSec],
   );
-  if (r.rows[0].count > max) throw new HttpError(429, "Too many requests. Try again in a few minutes.");
+  if (r.rows[0].count > max) throw new HttpError(429, (await getT()).errors.tooManyRequests);
 }

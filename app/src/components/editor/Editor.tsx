@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Header } from "../Header";
+import { useT } from "../i18n";
 import { api, Button, inputCls, Spinner } from "../ui";
 import { RenderPanel } from "./RenderPanel";
 import { ScriptPanel } from "./ScriptPanel";
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function Editor({ email, project, styles, voices, voiceProviders, llmProviders }: Props) {
+  const t = useT();
   const [script, setScript] = useState<Script>(project.script);
   const [settings, setSettings] = useState<ProjectSettings>(project.settings);
   const [save, setSave] = useState<"saved" | "dirty" | "saving" | "error">("saved");
@@ -107,22 +109,22 @@ export function Editor({ email, project, styles, voices, voiceProviders, llmProv
     setRenders((prev) => [r.render, ...prev]);
   }, [doSave, project.id]);
 
-  const saveLabel = useMemo(() => ({ saved: "Saved", dirty: "Unsaved changes", saving: "Saving…", error: "Not saved" })[save], [save]);
+  const saveLabel = useMemo(() => ({ saved: t.editor.top.saved, dirty: t.editor.top.dirty, saving: t.editor.top.saving, error: t.editor.top.notSaved })[save], [save, t]);
 
   return (
     <>
       <Header email={email}>
-        <Link href="/projects" className="text-sm text-zinc-500 hover:text-zinc-800">← Reels</Link>
+        <Link href="/projects" className="text-sm text-zinc-500 hover:text-zinc-800">{t.editor.top.back}</Link>
         <input
           className={`${inputCls} dev max-w-md border-transparent bg-transparent text-base font-semibold hover:border-zinc-300`}
           value={script.title}
           onChange={(e) => setScript({ ...script, title: e.target.value.slice(0, 160) })}
-          aria-label="Reel title"
+          aria-label={t.editor.top.titleLabel}
         />
         <span className={`flex items-center gap-1 text-xs ${save === "error" ? "text-red-600" : "text-zinc-500"}`} title={saveError ?? undefined}>
           {save === "saving" && <Spinner />}{saveLabel}
         </span>
-        {save === "error" && <Button size="sm" onClick={doSave}>Retry</Button>}
+        {save === "error" && <Button size="sm" onClick={doSave}>{t.editor.top.retry}</Button>}
       </Header>
 
       <main className="mx-auto grid max-w-[1400px] gap-5 p-4 lg:grid-cols-[minmax(0,1fr)_400px]">

@@ -8,6 +8,8 @@ import { brandKit, type RenderInput } from "./db/schema";
 import { HttpError } from "./http-error";
 import { newId } from "./ids";
 import { localStorageFile, storage } from "./storage";
+import { fmt } from "./i18n";
+import { getT } from "./i18n/server";
 
 export type KitRow = typeof brandKit.$inferSelect;
 
@@ -15,17 +17,17 @@ export const listKits = (userId: string) => db.select().from(brandKit).where(eq(
 
 async function owned(userId: string, id: string) {
   const [k] = await db.select().from(brandKit).where(and(eq(brandKit.id, id), eq(brandKit.userId, userId)));
-  if (!k) throw new HttpError(404, "Brand kit not found.");
+  if (!k) throw new HttpError(404, (await getT()).errors.brandKitNotFound);
   return k;
 }
 
 /** `max` is the plan's kit allowance; counted under a lock on the user's kits so two quick clicks can't pass it. */
 export async function createKit(userId: string, input: KitInput, max: number) {
-  if (max < 1) throw new HttpError(402, "Brand kits need Creator or Pro.");
+  if (max < 1) throw new HttpError(402, (await getT()).errors.brandKitsNeedPaid);
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`kit:${userId}`}))`);
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(brandKit).where(eq(brandKit.userId, userId));
-    if (n >= max) throw new HttpError(402, max === 1 ? "Your plan includes 1 brand kit: edit it, or move to Pro for 5." : `Your plan includes ${max} brand kits.`);
+    if (n >= max) throw new HttpError(402, max === 1 ? (await getT()).errors.brandKitLimit1 : fmt((await getT()).errors.brandKitLimit, { n: max }));
     const id = newId();
     await tx.insert(brandKit).values({ id, userId, ...input });
     return id;
@@ -46,9 +48,9 @@ export async function deleteKit(userId: string, id: string) {
 /** Stores a PNG, JPEG or WebP logo under the user's folder, replacing the old one. */
 export async function setLogo(userId: string, id: string, bytes: Buffer) {
   const k = await owned(userId, id);
-  if (bytes.length > LOGO_MAX_BYTES) throw new HttpError(413, "The logo must be under 2 MB.");
+  if (bytes.length > LOGO_MAX_BYTES) throw new HttpError(413, (await getT()).errors.logoTooBig);
   const type = logoType(bytes);
-  if (!type) throw new HttpError(415, "Use a PNG, JPEG or WebP logo.");
+  if (!type) throw new HttpError(415, (await getT()).errors.logoType);
   const key = `u/${userId}/brand/${id}-${newId().slice(0, 6)}.${type}`;
   const tmp = path.join(os.tmpdir(), `logo-${newId()}.${type}`);
   await writeFile(tmp, bytes);
