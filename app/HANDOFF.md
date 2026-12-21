@@ -44,6 +44,19 @@ To turn Azure on:
 2. Put a key in `AZURE_SPEECH_KEY` and the region id (e.g. `centralindia`) in `AZURE_SPEECH_REGION`; remove `ALLOW_EDGE_VOICES` on the hosted server.
 3. Render the Nepali smoke test (`npm run smoke -- diya-glow edge ne-NP-HemkalaNeural 9:16`) and listen: Azure and Edge voices should sound the same.
 
+## Step 6: private beta (done 21 Dec, branch `step/6-beta`, stacked on step 5)
+
+- `SIGNUP_ENABLED=invite`: sign-up needs a code. People join the waitlist at `/waitlist`; `/admin/beta` invites them in one click (emails a single-use code and a `/signup?invite=…` link) or makes a shared code with N uses. Admins can always sign up. Google sign-up goes through the same code check (not tested: no Google client here).
+- Invited users get **Creator free for `BETA_DAYS` (28) days** from sign-up, then Free; credits left run to the end of that month. Buying a plan replaces the beta.
+- In-app **feedback** (header button) is stored and emailed to the admins.
+- **PostHog**: events sign_up, render_queued/done/failed, script_generated, download, upgrade_click, example_render, plus server errors and worker failures. Off until a key is set.
+- **First run**: a user with no reels sees three example topics (Nepali or English) and renders one in one click. Please read the Nepali example scripts in `src/lib/examples.ts`.
+- `/admin/beta` shows the weekly review: sign-ups, activation (a finished reel within 24 h), renders per active user, failure rate, cost per template reel, feedback.
+
+To turn PostHog on:
+1. Make a PostHog project (EU cloud), copy its project API key.
+2. Set `NEXT_PUBLIC_POSTHOG_KEY` (and `NEXT_PUBLIC_POSTHOG_HOST` for the US cloud) on the server, then **rebuild**: the key is baked in at build time. Events go through `/ingest` on our own domain.
+
 ## Backlog, in order
 
 1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).
