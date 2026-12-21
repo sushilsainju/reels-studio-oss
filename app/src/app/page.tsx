@@ -12,6 +12,7 @@ export default async function Home() {
       <div className="flex gap-3">
         <Link href="/signup" className="rounded-lg bg-accent px-5 py-3 font-medium text-white hover:bg-accent-dark">Create an account</Link>
         <Link href="/login" className="rounded-lg border border-zinc-300 bg-white px-5 py-3 font-medium hover:bg-zinc-50">Sign in</Link>
+        <Link href="/pricing" className="px-2 py-3 font-medium text-zinc-700 underline">Pricing</Link>
       </div>
     </main>
   );

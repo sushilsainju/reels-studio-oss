@@ -41,7 +41,7 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
         {busy ? <><Spinner /> Starting…</> : director ? `🎬 Direct with Claude (${style?.renderTime})` : `Render video (${style?.renderTime ?? "1–3 min"})`}
         {!busy && <span className="ml-1 opacity-70">· {cost} credit{cost === 1 ? "" : "s"}</span>}
       </Button>
-      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}{/credits/i.test(error) && <> <a href="/pricing" className="font-medium underline">See plans and credit packs</a></>}</p>}
 
       <ul className="mt-4 space-y-3">
         {renders.map((r) => (

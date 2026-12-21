@@ -167,6 +167,10 @@ export type Usage = {
   suspended: boolean;
   aiScripts: { used: number; max: number };
   maxSeconds: number;
+  /** Has a Stripe customer, so the billing portal can open. */
+  billing: boolean;
+  cancelAtPeriodEnd: boolean;
+  priceSet: string | null;
 };
 
 export function usageFor(userId: string): Promise<Usage> {
@@ -180,6 +184,9 @@ export function usageFor(userId: string): Promise<Usage> {
       suspended: !!sub.suspendedAt,
       aiScripts: { used: u?.count ?? 0, max: plan.aiScripts },
       maxSeconds: plan.maxSeconds,
+      billing: !!sub.providerCustomerId,
+      cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+      priceSet: sub.priceSet,
     };
   });
 }
