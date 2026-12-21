@@ -19,7 +19,7 @@ export const POST = handle(async (req: Request) => {
     lines: z.array(z.object({ id: z.string().min(1).max(40), text: z.string().min(1).max(800) })).min(1).max(40),
     cacheOnly: z.boolean().optional(),
   }).parse(await req.json());
-  if (!body.cacheOnly) rateLimit(user.id, "voice-lines", 30, 600);
+  if (!body.cacheOnly) await rateLimit(user.id, "voice-lines", 30, 600);
   const dir = path.join(os.tmpdir(), `reels-lines-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   try {
     const out = await voiceLines(body.voice, body.lines, dir, { cacheOnly: body.cacheOnly });

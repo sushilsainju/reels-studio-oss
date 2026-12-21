@@ -1,4 +1,5 @@
-import { boolean, index, jsonb, pgTable, real, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { ProjectSettings, Script, Timeline, VoiceRef } from "../script";
 
 // ---- accounts (Better Auth) ----
@@ -67,6 +68,8 @@ export type RenderInput = {
   script: Script;
   settings: ProjectSettings;
   voice: VoiceRef;
+  /** The plan's limits when the render was queued (absent on older rows: no limit). */
+  limits?: { maxSeconds: number; height: number };
 };
 
 /** A render job. The table doubles as the job queue: the worker claims rows with FOR UPDATE SKIP LOCKED. */
@@ -94,6 +97,65 @@ export const render = pgTable(
   },
   (t) => [index("render_queue_idx").on(t.status, t.mode, t.createdAt), index("render_project_idx").on(t.projectId, t.createdAt)],
 );
+
+// ---- plans and credits ----
+/** One row per user, made on first use. Billing (step 4) fills the provider columns. */
+export const subscription = pgTable("subscription", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  plan: text("plan").notNull().default("free"),
+  status: text("status").notNull().default("active"),
+  periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+  periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+  provider: text("provider"),
+  providerCustomerId: text("provider_customer_id"),
+  providerSubscriptionId: text("provider_subscription_id"),
+  suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type LedgerReason = "grant" | "spend" | "refund" | "expire" | "top-up" | "admin";
+
+/** Every credit movement. A user's balance is the sum of delta. */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    delta: integer("delta").notNull(),
+    reason: text("reason").$type<LedgerReason>().notNull(),
+    periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+    renderId: text("render_id"), // no FK: the row outlives a deleted project
+    note: text("note"),
+    actorId: text("actor_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("credit_ledger_user_idx").on(t.userId, t.createdAt),
+    uniqueIndex("credit_ledger_grant_uq").on(t.userId, t.periodStart).where(sql`reason = 'grant'`),
+    uniqueIndex("credit_ledger_spend_uq").on(t.renderId).where(sql`reason = 'spend'`),
+    uniqueIndex("credit_ledger_refund_uq").on(t.renderId).where(sql`reason = 'refund'`),
+  ],
+);
+
+/** Monthly allowances other than credits (AI scripts). */
+export const usageCounter = pgTable(
+  "usage_counter",
+  {
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.periodStart] })],
+);
+
+/** Fixed-window rate limits, one row per user and action. */
+export const rateLimit = pgTable("rate_limit", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});
 
 export type ProjectRow = typeof project.$inferSelect;
 export type RenderRow = typeof render.$inferSelect;

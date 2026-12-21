@@ -14,10 +14,15 @@ Email verification, password reset, Google sign-in, data export and account dele
 
 Before going live: verify the sending domain in Resend; create the Google OAuth client (redirect `<BETTER_AUTH_URL>/api/auth/callback/google`); replace `CONTACT_EMAIL` in `src/components/LegalPage.tsx`; have the legal drafts reviewed; run `npm run db:verify-existing -- <deploy date>` on every existing install before deploying.
 
+## Step 3: credits (done 20 Dec, branch `step/3-credits`, stacked on step 2)
+
+Plans as code (`src/lib/plans.ts`), a credit ledger in Postgres, spend when a render is queued and refund when it fails or is canceled, plan limits (reel length, 720p on Free, AI scripts, renders at once), rate limits in Postgres, credits in the header and Settings › Account, and an admin area at `/admin` (`ADMIN_EMAILS`). Checked on the dev server: a free account rendered exactly 5 reels at 720×1280, the 6th was refused, a 56 s reel failed against the 45 s limit and its credit came back, and an admin grant showed in the ledger. Plan: `docs/superpowers/plans/2026-12-19-step-3-credits.md`.
+
+Before going live: run `npm run db:push` (four new tables); set `ADMIN_EMAILS`. Existing users get their Free subscription and 5 credits the first time they open the app.
+
 ## Backlog, in order
 
 1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).
-3. Usage credits per user, and moving rate limits from memory (`src/lib/limit.ts`) to Postgres.
 4. Measured word timings (forced alignment of the known script) instead of the length-weighted spread in `spreadWords()`.
 5. Build and run the Docker image (`Dockerfile`, `docker-compose.yml`): written but never built.
 6. One real Director-mode film (`DIRECTOR_ENABLED=1`, `ANTHROPIC_API_KEY`): only tested with a stand-in for Claude Code.

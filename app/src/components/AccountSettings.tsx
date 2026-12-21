@@ -2,10 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import type { Usage } from "@/lib/credits";
 import { ErrorNote } from "./AuthForm";
 import { Button, Card, Field, inputCls } from "./ui";
 
-export function AccountSettings({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+export function AccountSettings({ email, hasPassword, usage }: { email: string; hasPassword: boolean; usage: Usage }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +27,7 @@ export function AccountSettings({ email, hasPassword }: { email: string; hasPass
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
       <h1 className="text-2xl font-semibold">खाता / Account</h1>
+      <PlanCard usage={usage} />
       <Card title="तपाईंको डाटा / Your data">
         <p className="mb-3 text-sm text-zinc-700">तपाईंका सबै प्रोजेक्ट, स्क्रिप्ट र भिडियो लिंक एउटा फाइलमा। / All your projects, scripts and video links in one file.</p>
         <a href="/api/account/export" className="inline-flex rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
@@ -52,5 +54,29 @@ export function AccountSettings({ email, hasPassword }: { email: string; hasPass
         </form>
       </Card>
     </main>
+  );
+}
+
+function PlanCard({ usage: u }: { usage: Usage }) {
+  const renews = new Date(u.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <Card title="योजना / Plan">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-lg font-semibold">{u.plan.name}</p>
+        <p className="text-sm text-zinc-600">नवीकरण / Renews {renews}</p>
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+        <div className="rounded-lg bg-zinc-50 p-3">
+          <dt className="text-zinc-600">बाँकी क्रेडिट / Credits left</dt>
+          <dd className={`text-2xl font-semibold tabular-nums ${u.balance <= 0 ? "text-red-700" : ""}`}>{u.balance}</dd>
+        </div>
+        <div className="rounded-lg bg-zinc-50 p-3">
+          <dt className="text-zinc-600">AI स्क्रिप्ट / AI scripts</dt>
+          <dd className="text-2xl font-semibold tabular-nums">{u.aiScripts.max - u.aiScripts.used}<span className="text-sm font-normal text-zinc-500"> / {u.aiScripts.max}</span></dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm text-zinc-700">एउटा रिल = १ क्रेडिट, {u.maxSeconds} सेकेन्डसम्म। / One reel = 1 credit, up to {u.maxSeconds} seconds. Failed or canceled renders give the credit back.</p>
+      {u.suspended && <div className="mt-3"><ErrorNote>यो खाता निलम्बित छ। / This account is suspended: you can&apos;t render or write scripts. Contact support.</ErrorNote></div>}
+    </Card>
   );
 }

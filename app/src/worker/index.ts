@@ -1,6 +1,7 @@
 import "./load-env";
 import { env } from "../lib/env";
 import { pool } from "../lib/db";
+import { refundRenders } from "../lib/credits";
 import { claim, failStale, JobControl } from "./queue";
 import { renderDirector } from "./render-director";
 import { renderTemplate } from "./render-template";
@@ -29,13 +30,15 @@ async function loop(mode: "template" | "director", n: number) {
     } catch (e) {
       console.error(`[${mode}#${n}] render ${job.id} failed:`, e instanceof Error ? e.message : e);
       await ctl.fail(e).catch((x) => console.error(x));
+      await refundRenders(job.id).catch((x) => console.error(x));
     }
   }
 }
 
 async function main() {
-  await failStale(15);
-  setInterval(() => failStale(15).catch(() => {}), 60_000).unref();
+  const sweep = async () => { await failStale(15); await refundRenders(); };
+  await sweep();
+  setInterval(() => sweep().catch((e) => console.error("sweep failed", e)), 60_000).unref();
   const loops: Promise<void>[] = [];
   for (let i = 0; i < Math.max(1, env.render.concurrency); i++) loops.push(loop("template", i + 1));
   if (env.director.enabled) for (let i = 0; i < Math.max(1, env.director.concurrency); i++) loops.push(loop("director", i + 1));

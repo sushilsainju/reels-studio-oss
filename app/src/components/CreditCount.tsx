@@ -1,0 +1,27 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { Usage } from "@/lib/credits";
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Credits left, refreshed on focus and whenever a render is queued, fails or is canceled ("credits-changed"). */
+export function CreditCount() {
+  const [u, setU] = useState<Usage | null>(null);
+  useEffect(() => {
+    const load = () => fetch("/api/usage").then((r) => (r.ok ? r.json() : null)).then(setU).catch(() => {});
+    load();
+    window.addEventListener("credits-changed", load);
+    window.addEventListener("focus", load);
+    return () => { window.removeEventListener("credits-changed", load); window.removeEventListener("focus", load); };
+  }, []);
+  if (!u) return null;
+  const out = u.balance <= 0;
+  return (
+    <Link href="/settings/account" title={`${u.plan.name} plan · renews ${day(u.renewsAt)}`}
+      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs tabular-nums ${out ? "bg-red-50 text-red-700" : "bg-zinc-100 text-zinc-700"} hover:underline`}>
+      {u.balance} credit{u.balance === 1 ? "" : "s"}
+      <span className="hidden text-zinc-500 md:inline"> · renews {day(u.renewsAt)}</span>
+    </Link>
+  );
+}

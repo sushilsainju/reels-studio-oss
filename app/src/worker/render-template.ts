@@ -3,7 +3,7 @@ import path from "node:path";
 import type { RenderRow } from "../lib/db/schema";
 import { env } from "../lib/env";
 import { decodeMono, run, SR, writeWav } from "../lib/media";
-import { SIZES } from "../lib/script";
+import { frameSize } from "../lib/script";
 import { storage } from "../lib/storage";
 import { templateStyles } from "../lib/styles";
 import { buildTimeline, toSrt } from "../lib/timeline";
@@ -14,7 +14,7 @@ import type { JobControl } from "./queue";
 
 /** Template render: voice → timeline → frames in headless Chrome → music + ducking → -14 LUFS MP4 + SRT. */
 export async function renderTemplate(job: RenderRow, ctl: JobControl) {
-  const { script, settings } = job.input;
+  const { script, settings, limits } = job.input;
   const style = templateStyles().find((s) => s.id === settings.styleId);
   if (!style) throw new Error(`Unknown template style "${settings.styleId}".`);
   const dir = path.join(env.workDir, job.id);
@@ -29,9 +29,12 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
     ctl.log(`Voiced ${spoken.length} scenes with ${settings.voice.provider}/${settings.voice.id}.`);
 
     // 2. timeline
-    const [width, height] = SIZES[settings.aspect];
+    const [width, height] = frameSize(settings.aspect, limits?.height);
     const durations = Object.fromEntries(Object.entries(voiced).map(([id, v]) => [id, v.duration]));
     const timeline = buildTimeline(script.scenes, durations, { fps: env.render.fps, width, height });
+    if (limits && timeline.duration > limits.maxSeconds + 0.5) {
+      throw new Error(`This reel is ${Math.round(timeline.duration)} seconds long and your plan allows up to ${limits.maxSeconds}. Shorten the script; your credit has been returned.`);
+    }
     ctl.log(`Timeline: ${timeline.duration.toFixed(1)} s, ${timeline.scenes.length} scenes, ${width}x${height} at ${timeline.fps} fps.`);
 
     // 3. picture

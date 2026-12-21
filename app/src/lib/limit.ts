@@ -1,12 +1,15 @@
+import { pool } from "./db";
 import { HttpError } from "./http-error";
 
-/** A small in-memory rate limit per user and action (one web server). Use Redis or the database when running several. */
-const hits = new Map<string, number[]>();
-export function rateLimit(userId: string, action: string, max: number, windowSec: number) {
-  const key = `${userId}:${action}`;
-  const now = Date.now();
-  const list = (hits.get(key) ?? []).filter((t) => now - t < windowSec * 1000);
-  if (list.length >= max) throw new HttpError(429, `Too many requests. Try again in a few minutes.`);
-  list.push(now);
-  hits.set(key, list);
+/** Fixed-window rate limit per user and action, kept in Postgres so it holds across several web servers. */
+export async function rateLimit(userId: string, action: string, max: number, windowSec: number) {
+  const r = await pool.query<{ count: number }>(
+    `INSERT INTO rate_limit (key, window_start, count) VALUES ($1, now(), 1)
+     ON CONFLICT (key) DO UPDATE SET
+       count = CASE WHEN rate_limit.window_start <= now() - make_interval(secs => $2) THEN 1 ELSE rate_limit.count + 1 END,
+       window_start = CASE WHEN rate_limit.window_start <= now() - make_interval(secs => $2) THEN now() ELSE rate_limit.window_start END
+     RETURNING count`,
+    [`${userId}:${action}`, windowSec],
+  );
+  if (r.rows[0].count > max) throw new HttpError(429, "Too many requests. Try again in a few minutes.");
 }

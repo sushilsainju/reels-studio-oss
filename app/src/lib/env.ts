@@ -8,6 +8,7 @@ export const env = {
   root,
   databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost:5432/reels",
   appUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   signupEnabled: process.env.SIGNUP_ENABLED !== "0",
 
   storageDriver: (process.env.STORAGE_DRIVER ?? "local") as "local" | "s3",

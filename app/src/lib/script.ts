@@ -41,6 +41,13 @@ export const SIZES: Record<(typeof ASPECTS)[number], [number, number]> = {
   "1:1": [1080, 1080],
 };
 
+/** Frame size for an aspect, scaled down so the short side is at most shortSide (a plan's resolution). Even numbers for H.264. */
+export function frameSize(aspect: (typeof ASPECTS)[number], shortSide?: number): [number, number] {
+  const [w, h] = SIZES[aspect];
+  const k = shortSide ? Math.min(1, shortSide / Math.min(w, h)) : 1;
+  return [Math.round((w * k) / 2) * 2, Math.round((h * k) / 2) * 2];
+}
+
 export const LANGUAGES = [
   { code: "ne", name: "Nepali" },
   { code: "hi", name: "Hindi" },

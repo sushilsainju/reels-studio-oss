@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { auth } from "./auth";
+import { env } from "./env";
 
 import { HttpError } from "./http-error";
 export { HttpError };
@@ -14,6 +15,16 @@ export async function currentUser() {
 export async function requireUser() {
   const u = await currentUser();
   if (!u) throw new HttpError(401, "Sign in first.");
+  return u;
+}
+
+type SessionUser = { email: string; emailVerified: boolean };
+export const isAdmin = (u: SessionUser | null | undefined) => !!u && u.emailVerified && env.adminEmails.includes(u.email.toLowerCase());
+
+/** Admin-only routes answer 404 to everyone else, so they don't show they exist. */
+export async function requireAdmin() {
+  const u = await currentUser();
+  if (!u || !isAdmin(u)) throw new HttpError(404, "Not found.");
   return u;
 }
 
