@@ -1,6 +1,6 @@
 # Step 3: Credits, plans and quotas
 
-> Status: IN PROGRESS. Branch: `step/3-credits` (stacked on `step/2-accounts`, PR #1).
+> Status: DONE (20 Dec). Branch: `step/3-credits` (stacked on `step/2-accounts`, PR #1).
 
 **Spec:** `docs/saas-plan.md`. **Depends on:** step 2
 
@@ -24,11 +24,11 @@
 
 ## Tasks
 
-- [ ] **1. Plans as code:** `src/lib/plans.ts` (`free | creator | pro`, values from the spec table, render costs).
-- [ ] **2. Tables:** `subscription`, `credit_ledger`, `usage_counter`, `rate_limit` in `schema.ts`; `db:push`.
-- [ ] **3. Ledger logic:** `src/lib/credits.ts` (`ensurePeriod`, `balance`, `spend`, `refundRenders`, `grant`, `useAllowance`, `usageFor`) with DB tests: 5 free renders then a 402, refund restores and is idempotent, renewal expires plan credits and keeps admin grants.
-- [ ] **4. Wire into rendering:** render POST (lock, suspended, concurrency per plan, spend, limits snapshot); cancel route and worker refund; worker enforces length and resolution.
-- [ ] **5. AI scripts and rate limits:** allowance in the generate route; `limit.ts` on Postgres, test.
-- [ ] **6. Usage in the UI:** `GET /api/usage`; credits and renewal date in the header; plan box in Settings › Account; out-of-credits message names the renewal date.
-- [ ] **7. Admin:** `/admin` (search users, plan, balance), `/admin/users/[id]` (ledger, grant or remove credits with a note, change plan, suspend), `POST /api/admin/users/[id]`.
-- [ ] **8. Docs and checks:** README, CLAUDE.md, HANDOFF.md, `.env.example` (`ADMIN_EMAILS`); `db:push` note for existing installs; typecheck, build, tests; done-when checked against the dev server.
+- [x] **1. Plans as code:** `src/lib/plans.ts` (`free | creator | pro`, values from the spec table, render costs).
+- [x] **2. Tables:** `subscription`, `credit_ledger`, `usage_counter`, `rate_limit` in `schema.ts`; `db:push`.
+- [x] **3. Ledger logic:** `src/lib/credits.ts` (`ensurePeriod`, `balance`, `spend`, `refundRenders`, `grant`, `useAllowance`, `usageFor`) with DB tests: 5 free renders then a 402, refund restores and is idempotent, renewal expires plan credits and keeps admin grants.
+- [x] **4. Wire into rendering:** render POST (lock, suspended, concurrency per plan, spend, limits snapshot); cancel route and worker refund; worker enforces length and resolution.
+- [x] **5. AI scripts and rate limits:** allowance in the generate route; `limit.ts` on Postgres, test.
+- [x] **6. Usage in the UI:** `GET /api/usage`; credits and renewal date in the header; plan box in Settings › Account; out-of-credits message names the renewal date.
+- [x] **7. Admin:** `/admin` (search users, plan, balance), `/admin/users/[id]` (ledger, grant or remove credits with a note, change plan, suspend), `POST /api/admin/users/[id]`.
+- [x] **8. Docs and checks:** README, CLAUDE.md, HANDOFF.md, `.env.example` (`ADMIN_EMAILS`); `db:push` note for existing installs; typecheck, build, tests; done-when checked against the dev server.

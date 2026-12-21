@@ -26,7 +26,7 @@ export function AdminUserActions({ userId, usage }: { userId: string; usage: Usa
     <div className="grid gap-6 md:grid-cols-2">
       <Card title="Credits">
         <p className="mb-3 text-sm text-zinc-700">
-          <span className="text-2xl font-semibold tabular-nums">{usage.balance}</span> credits · {usage.plan.name} plan · renews {new Date(usage.renewsAt).toLocaleDateString("en-GB")} · AI scripts {usage.aiScripts.used}/{usage.aiScripts.max}
+          <span className="text-2xl font-semibold tabular-nums">{usage.balance}</span> credits · {usage.plan.name} plan · renews {new Date(usage.renewsAt).toLocaleDateString("en-GB", { timeZone: "UTC" })} · AI scripts {usage.aiScripts.used}/{usage.aiScripts.max}
         </p>
         <form className="space-y-3" onSubmit={async (e) => {
           e.preventDefault();

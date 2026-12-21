@@ -58,7 +58,7 @@ export function AccountSettings({ email, hasPassword, usage }: { email: string; 
 }
 
 function PlanCard({ usage: u }: { usage: Usage }) {
-  const renews = new Date(u.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const renews = new Date(u.renewsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <Card title="योजना / Plan">
       <div className="flex flex-wrap items-baseline justify-between gap-2">

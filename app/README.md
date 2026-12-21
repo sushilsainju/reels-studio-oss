@@ -32,6 +32,8 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
    director mode: voice each scene → BRIEF.md → `claude -p` with Lemo-Opuscar → upload the film
 ```
 
+**Plans and credits.** `src/lib/plans.ts` holds the plans (Free, Creator, Pro). A template reel costs 1 credit, taken when the render is queued and given back if it fails or is canceled. The balance is the sum of `credit_ledger`; plan credits arrive at the start of each monthly period and the unused ones expire at its end, while credits an admin adds never expire. A plan also sets the longest reel, the resolution (Free renders at 720p), AI scripts per month and renders at once. Admins (`ADMIN_EMAILS`) manage users at `/admin`.
+
 | Folder | What is in it |
 | --- | --- |
 | `src/app` | Pages (`/projects`, `/projects/[id]` editor) and API routes |
@@ -55,8 +57,7 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 
 ## Not done yet
 
-- Rate limits are kept in memory, so they apply per web server; move them to the database or Redis when running several.
-- No email verification, password reset, payments or usage credits.
+- No payments yet: plans are changed by an admin. The Free plan's watermark end card is not drawn yet.
 - Word timings are spread by word length, not measured; forced alignment (WhisperX) would sync captions exactly.
 - Microsoft's voices go through edge-tts, an unofficial client: check Microsoft's terms before selling videos made with them, or switch to Azure Speech with a key.
 - Posting to Facebook, Instagram, YouTube and TikTok is not built yet.
