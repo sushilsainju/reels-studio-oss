@@ -113,6 +113,8 @@ export const subscription = pgTable("subscription", {
   priceSet: text("price_set"),
   billingCountry: text("billing_country"),
   cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  /** Private beta: Creator for free until then (provider = 'beta'). */
+  betaEndsAt: timestamp("beta_ends_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -149,6 +151,26 @@ export const billingEvent = pgTable("billing_event", {
 });
 
 /** Monthly allowances other than credits (AI scripts). */
+/** Private beta invite codes: single-use (from the waitlist) or multi-use (for a group). */
+export const invite = pgTable("invite", {
+  code: text("code").primaryKey(),
+  label: text("label"),
+  maxUses: integer("max_uses").notNull().default(1),
+  uses: integer("uses").notNull().default(0),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const waitlist = pgTable("waitlist", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  about: text("about"),
+  inviteCode: text("invite_code"),
+  invitedAt: timestamp("invited_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type CostKind = "template" | "director" | "script" | "voice";
 
 /** What one job cost us (estimated USD from src/lib/costs.ts), for pricing credits. Kept, without the user, after account deletion. */

@@ -25,7 +25,8 @@ export const POST = handle(async (req: Request, { params }: { params: Promise<{ 
   } else {
     // withUser makes the subscription row if the user has never used the app.
     await withUser(id, async (tx, sub) => {
-      if (body.action === "plan") await changePlan(tx, sub, body.plan as PlanId);
+      // An admin's choice replaces a running beta (else the beta would end it later).
+      if (body.action === "plan") await changePlan(tx, sub, body.plan as PlanId, sub.provider === "beta" ? { provider: null, betaEndsAt: null } : {});
       else await tx.update(subscription).set({ suspendedAt: body.suspended ? new Date() : null, updatedAt: new Date() }).where(eq(subscription.userId, id));
     });
   }

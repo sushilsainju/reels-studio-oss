@@ -1,10 +1,13 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "./db";
 import { account, session, user, verification } from "./db/schema";
 import { removeUserFiles } from "./account";
+import { grantBeta } from "./credits";
 import { env, googleEnabled } from "./env";
+import { consumeInvite, INVITE_COOKIE } from "./invites";
 import { sendMail } from "./mail";
 import { resetPasswordMail, verifyEmailMail } from "./mail-templates";
 
@@ -15,7 +18,7 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    disableSignUp: !env.signupEnabled,
+    disableSignUp: env.signupMode === "closed",
     requireEmailVerification: true,
     resetPasswordTokenExpiresIn: 3600,
     sendResetPassword: ({ user, url }) => sendMail(resetPasswordMail(user.email, user.name, url)),
@@ -39,6 +42,24 @@ export const auth = betterAuth({
         const { removed, failed } = await removeUserFiles(u.id);
         if (failed.length) console.error(`[account] deleting ${u.id}: ${failed.length} file(s) not removed`, failed);
         else console.info(`[account] deleting ${u.id}: removed ${removed} file(s)`);
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Covers email and Google sign-up alike. In the private beta an invite code (checked earlier by /api/invites/check) is used up here.
+        before: async (_u, ctx) => {
+          if (env.signupMode === "closed") throw new APIError("FORBIDDEN", { message: "Sign-up is closed." });
+          if (env.signupMode !== "invite") return;
+          const code = ctx?.getCookie(INVITE_COOKIE);
+          if (!code || !(await consumeInvite(code))) {
+            throw new APIError("FORBIDDEN", { message: "निम्तो कोड चाहिन्छ / Sign-up needs an invite code. Join the waitlist at /waitlist." });
+          }
+        },
+        after: async (u) => {
+          if (env.signupMode === "invite") await grantBeta(u.id, env.betaDays);
+        },
       },
     },
   },

@@ -47,7 +47,7 @@ async function syncSubscription(tx: Tx, subscriptionId: string, hintUserId?: str
   }
   const target: PlanId = live ? parsed.plan : "free";
   const fields = {
-    provider: "stripe", providerCustomerId: customerId, providerSubscriptionId: live ? s.id : null, status: s.status,
+    provider: "stripe", betaEndsAt: null, providerCustomerId: customerId, providerSubscriptionId: live ? s.id : null, status: s.status,
     priceSet: parsed.set, billingCountry: country, cancelAtPeriodEnd: live && s.cancel_at_period_end,
   };
   if (sub.plan !== target) await changePlan(tx, sub, target, fields);
