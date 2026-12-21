@@ -7,7 +7,6 @@ import type { RenderRow } from "../lib/db/schema";
 import { env } from "../lib/env";
 import { run } from "../lib/media";
 import { languageName, SIZES } from "../lib/script";
-import { storage } from "../lib/storage";
 import { voiceLines } from "../lib/tts";
 import { findVoice } from "../lib/voices";
 import type { JobControl } from "./queue";
@@ -29,7 +28,7 @@ export async function renderDirector(job: RenderRow, ctl: JobControl) {
     await ctl.stage("Voicing the script", 0.02);
     const spoken = script.scenes.filter((s) => s.say.trim());
     const lines = spoken.map((s, i) => ({ id: `${String(i + 1).padStart(2, "0")}`, text: s.say }));
-    const voiced = await voiceLines(settings.voice, lines, path.join(dir, "inputs", "voice"));
+    const voiced = await voiceLines(settings.voice, lines, path.join(dir, "inputs", "voice"), { onSynthesized: (n) => { ctl.ttsChars += n; } });
     const [w, h] = SIZES[settings.aspect];
     const voice = findVoice(settings.voice);
 
@@ -82,10 +81,10 @@ export async function renderDirector(job: RenderRow, ctl: JobControl) {
     const base = `u/${job.userId}/renders/${job.id}`;
     const poster = path.join(dir, "poster-out.jpg");
     await run(env.ffmpeg, ["-y", "-v", "error", "-ss", "3", "-i", mp4, "-frames:v", "1", "-q:v", "3", poster]);
-    await storage.putFile(`${base}/reel.mp4`, mp4, "video/mp4");
-    await storage.putFile(`${base}/poster.jpg`, poster, "image/jpeg");
+    await ctl.store(`${base}/reel.mp4`, mp4, "video/mp4");
+    await ctl.store(`${base}/poster.jpg`, poster, "image/jpeg");
     const srt = (await walk(path.join(dir, "film"))).find((f) => f.endsWith(".srt"));
-    if (srt) await storage.putFile(`${base}/captions.srt`, srt, "application/x-subrip");
+    if (srt) await ctl.store(`${base}/captions.srt`, srt, "application/x-subrip");
     await ctl.finish({ outputKey: `${base}/reel.mp4`, posterKey: `${base}/poster.jpg`, srtKey: srt ? `${base}/captions.srt` : null });
   } finally {
     if (process.env.KEEP_WORK !== "1") await rm(dir, { recursive: true, force: true }).catch(() => {});

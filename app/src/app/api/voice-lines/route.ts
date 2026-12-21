@@ -9,7 +9,9 @@ import { isPremium, PREMIUM_NEEDS_PAID } from "@/lib/plans";
 import { rateLimit } from "@/lib/limit";
 import { VoiceRefSchema } from "@/lib/script";
 import { storage } from "@/lib/storage";
+import { recordCost } from "@/lib/costs";
 import { voiceLines } from "@/lib/tts";
+import { ttsEngine } from "@/lib/voices";
 
 export const maxDuration = 300;
 
@@ -26,7 +28,10 @@ export const POST = handle(async (req: Request) => {
   if (!body.cacheOnly && isPremium(body.voice.provider) && (await withUser(user.id, async (_tx, _sub, plan) => plan.id)) === "free") throw new HttpError(402, PREMIUM_NEEDS_PAID);
   const dir = path.join(os.tmpdir(), `reels-lines-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   try {
-    const out = await voiceLines(body.voice, body.lines, dir, { cacheOnly: body.cacheOnly });
+    const out = await voiceLines(body.voice, body.lines, dir, {
+      cacheOnly: body.cacheOnly,
+      onSynthesized: (chars) => void recordCost({ userId: user.id, kind: "voice", ttsEngine: ttsEngine(body.voice.provider), ttsChars: chars }),
+    });
     const lines: Record<string, { duration: number; url: string }> = {};
     for (const [id, v] of Object.entries(out)) lines[id] = { duration: v.duration, url: await storage.url(v.key) };
     return NextResponse.json({ lines });

@@ -149,6 +149,31 @@ export const billingEvent = pgTable("billing_event", {
 });
 
 /** Monthly allowances other than credits (AI scripts). */
+export type CostKind = "template" | "director" | "script" | "voice";
+
+/** What one job cost us (estimated USD from src/lib/costs.ts), for pricing credits. Kept, without the user, after account deletion. */
+export const jobCost = pgTable(
+  "job_cost",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    renderId: text("render_id"),
+    kind: text("kind").$type<CostKind>().notNull(),
+    plan: text("plan").notNull(),
+    status: text("status"),
+    ttsEngine: text("tts_engine"),
+    ttsChars: integer("tts_chars").notNull().default(0),
+    llmModel: text("llm_model"),
+    llmInputTokens: integer("llm_input_tokens").notNull().default(0),
+    llmOutputTokens: integer("llm_output_tokens").notNull().default(0),
+    renderSeconds: real("render_seconds").notNull().default(0),
+    storageBytes: integer("storage_bytes").notNull().default(0),
+    usd: real("usd").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("job_cost_created_idx").on(t.createdAt)],
+);
+
 export const usageCounter = pgTable(
   "usage_counter",
   {

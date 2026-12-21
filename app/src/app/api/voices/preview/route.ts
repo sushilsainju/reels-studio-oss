@@ -7,8 +7,9 @@ import { handle, HttpError, requireUser } from "@/lib/http";
 import { rateLimit } from "@/lib/limit";
 import { VoiceRefSchema } from "@/lib/script";
 import { storage } from "@/lib/storage";
+import { recordCost } from "@/lib/costs";
 import { voiceLines } from "@/lib/tts";
-import { findVoice, SAMPLE_TEXT } from "@/lib/voices";
+import { findVoice, SAMPLE_TEXT, ttsEngine } from "@/lib/voices";
 
 export const maxDuration = 120;
 
@@ -22,7 +23,9 @@ export const POST = handle(async (req: Request) => {
   const text = SAMPLE_TEXT[lang] ?? SAMPLE_TEXT.en;
   const dir = path.join(os.tmpdir(), `reels-prev-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   try {
-    const out = await voiceLines(body.voice, [{ id: "sample", text }], dir);
+    const out = await voiceLines(body.voice, [{ id: "sample", text }], dir, {
+      onSynthesized: (chars) => void recordCost({ userId: user.id, kind: "voice", ttsEngine: ttsEngine(body.voice.provider), ttsChars: chars }),
+    });
     return NextResponse.json({ url: await storage.url(out.sample.key), duration: out.sample.duration });
   } finally {
     await rm(dir, { recursive: true, force: true });

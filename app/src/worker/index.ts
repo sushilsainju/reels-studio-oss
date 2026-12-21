@@ -1,7 +1,9 @@
 import "./load-env";
 import { env } from "../lib/env";
 import { pool } from "../lib/db";
+import { recordCost } from "../lib/costs";
 import { refundRenders } from "../lib/credits";
+import { ttsEngine } from "../lib/voices";
 import { claim, failStale, JobControl } from "./queue";
 import { renderDirector } from "./render-director";
 import { renderTemplate } from "./render-template";
@@ -22,6 +24,7 @@ async function loop(mode: "template" | "director", n: number) {
     if (!job) { await sleep(2000); continue; }
     const ctl = new JobControl(job.id);
     const t0 = Date.now();
+    let status = "done";
     console.log(`[${mode}#${n}] render ${job.id} started`);
     try {
       if (mode === "template") await renderTemplate(job, ctl);
@@ -29,9 +32,16 @@ async function loop(mode: "template" | "director", n: number) {
       console.log(`[${mode}#${n}] render ${job.id} done in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
     } catch (e) {
       console.error(`[${mode}#${n}] render ${job.id} failed:`, e instanceof Error ? e.message : e);
+      status = "failed";
       await ctl.fail(e).catch((x) => console.error(x));
       await refundRenders(job.id).catch((x) => console.error(x));
     }
+    // Failed and canceled renders cost us too.
+    await recordCost({
+      userId: job.userId, renderId: job.id, kind: mode, status: ctl.canceled ? "canceled" : status,
+      ttsEngine: ttsEngine(job.input.voice.provider), ttsChars: ctl.ttsChars,
+      renderSeconds: (Date.now() - t0) / 1000, storageBytes: ctl.storageBytes,
+    });
   }
 }
 
