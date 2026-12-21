@@ -47,6 +47,12 @@ export const env = {
   ffprobe: process.env.FFPROBE_BIN ?? "ffprobe",
   chromePath: process.env.CHROME_PATH || undefined,
 
+  /** Azure AI Speech: the licensed engine for the Microsoft neural voices. */
+  azure: { key: process.env.AZURE_SPEECH_KEY ?? "", region: process.env.AZURE_SPEECH_REGION ?? "" },
+  /** The free Edge read-aloud service is not licensed for commercial products: self-hosting only, and only when Azure isn't set. */
+  allowEdge: process.env.ALLOW_EDGE_VOICES === "true",
+  /** Estimated cost of a render server hour, for the cost report. */
+  computeUsdPerHour: Number(process.env.COMPUTE_USD_PER_HOUR ?? 0.15),
   keys: {
     anthropic: process.env.ANTHROPIC_API_KEY ?? "",
     openai: process.env.OPENAI_API_KEY ?? "",
