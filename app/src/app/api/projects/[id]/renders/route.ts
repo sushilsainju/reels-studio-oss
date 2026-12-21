@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { render } from "@/lib/db/schema";
 import { directorAllowedFor, env } from "@/lib/env";
 import { handle, HttpError, requireUser } from "@/lib/http";
+import { spend, withUser } from "@/lib/credits";
 import { newId } from "@/lib/ids";
+import { RENDER_COST } from "@/lib/plans";
 import { ownedProject, renderDto } from "@/lib/projects";
 import { ScriptSchema, SettingsSchema } from "@/lib/script";
 import { findStyle } from "@/lib/styles";
@@ -35,14 +37,19 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
   const va = providerAvailable(settings.voice.provider);
   if (!va.ok) throw new HttpError(400, `That voice is not available: ${va.reason}.`);
 
-  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(render)
-    .where(and(eq(render.userId, user.id), inArray(render.status, ["queued", "running", "canceling"])));
-  if (n >= env.render.maxActivePerUser) throw new HttpError(429, `You already have ${n} renders in progress. Wait for one to finish.`);
-
   const rid = newId();
-  await db.insert(render).values({
-    id: rid, projectId: id, userId: user.id, mode: style.kind, input: { script, settings, voice: settings.voice },
-    stage: style.kind === "director" ? "Waiting for a Director slot" : "Waiting in the queue",
+  await withUser(user.id, async (tx, sub, plan) => {
+    if (sub.suspendedAt) throw new HttpError(403, "Your account is suspended. Contact support.");
+    const max = Math.min(plan.concurrentRenders, env.render.maxActivePerUser);
+    const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(render)
+      .where(and(eq(render.userId, user.id), inArray(render.status, ["queued", "running", "canceling"])));
+    if (n >= max) throw new HttpError(429, `You already have ${n} render${n === 1 ? "" : "s"} in progress. Wait for one to finish.`);
+    await tx.insert(render).values({
+      id: rid, projectId: id, userId: user.id, mode: style.kind,
+      input: { script, settings, voice: settings.voice, limits: { maxSeconds: plan.maxSeconds, height: plan.height } },
+      stage: style.kind === "director" ? "Waiting for a Director slot" : "Waiting in the queue",
+    });
+    await spend(tx, sub, rid, RENDER_COST[style.kind]);
   });
   const [row] = await db.select().from(render).where(eq(render.id, rid));
   return NextResponse.json({ render: await renderDto(row) });

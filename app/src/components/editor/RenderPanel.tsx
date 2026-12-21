@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { RENDER_COST } from "@/lib/plans";
 import { ASPECTS } from "@/lib/script";
 import { Button, Card, fmtTime, Spinner } from "../ui";
 import type { ProjectSettings, RenderDto, StyleInfo } from "./types";
@@ -10,6 +11,10 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const director = style?.kind === "director";
+  const cost = RENDER_COST[director ? "director" : "template"];
+  // The header's credit count changes when a render is queued, and again when one fails or is canceled (refund).
+  const settled = renders.filter((r) => r.status === "failed" || r.status === "canceled").length;
+  useEffect(() => { window.dispatchEvent(new Event("credits-changed")); }, [settled]);
 
   return (
     <Card title="Render">
@@ -31,9 +36,10 @@ export function RenderPanel({ settings, setSettings, style, renders, onRender, o
       )}
       <Button variant="primary" className="w-full" disabled={busy || !style?.available} onClick={async () => {
         setBusy(true); setError(null);
-        try { await onRender(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+        try { await onRender(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); window.dispatchEvent(new Event("credits-changed")); }
       }}>
         {busy ? <><Spinner /> Starting…</> : director ? `🎬 Direct with Claude (${style?.renderTime})` : `Render video (${style?.renderTime ?? "1–3 min"})`}
+        {!busy && <span className="ml-1 opacity-70">· {cost} credit{cost === 1 ? "" : "s"}</span>}
       </Button>
       {error && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
