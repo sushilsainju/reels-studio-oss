@@ -1,0 +1,8 @@
+{
+  "id": "news-bulletin",
+  "name": "News Bulletin",
+  "category": "News",
+  "description": "A TV news look: navy studio, a red live tag, a bold headline with a wipe, and a ticker that scrolls the scene's key points. For daily news, updates and announcements.",
+  "music": "pulse",
+  "scriptHint": "A short news bulletin. Each scene is one story or update: the heading is the headline (4-8 words), the labels are 1-3 short facts for the ticker (a place, a number, a date). Neutral, factual tone."
+}

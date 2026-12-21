@@ -1,0 +1,8 @@
+{
+  "id": "stock-card",
+  "name": "Market Card",
+  "category": "Finance",
+  "description": "A dark trading-desk card: the company or topic as a big heading and up to three figures that count up in green or red. For share market updates, results and money tips.",
+  "music": "pulse",
+  "scriptHint": "A market or money update. Each scene is one point: the heading is the company, index or idea (2-5 words); the labels are 1-3 figures written as 'name value', e.g. 'LTP 512', 'Change +2.4%', 'P/E 18'. Use only figures you were given; never invent prices."
+}

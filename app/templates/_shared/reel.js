@@ -13,7 +13,8 @@
       { id: "c", start: 9.6, end: 14, voiceStart: 9.9, voiceEnd: 12.8, say: "Never force the lid open while there is pressure inside.", heading: "Safety first", accent: "Safety", labels: [] },
     ],
   };
-  const R = window.REEL || DEMO;
+  // window.REEL_DEMO: a template's own demo (its demo.js), used only when the page is opened without a reel
+  const R = window.REEL || window.REEL_DEMO || DEMO;
   R.scenes.forEach((s, i) => {
     s.index = i;
     s.caption = s.caption || s.say || "";
@@ -87,6 +88,16 @@
     ctx.drawImage(logoImg, align === "center" ? x - w / 2 : x - w, top, w, hh);
     ctx.restore();
   }
+
+  /** Wraps text into at most maxLines lines of maxW, shrinking from size down to minSize; sets ctx.font. */
+  function fit(text, fontOf, size, maxW, maxLines, minSize) {
+    ctx.font = fontOf(text, size);
+    let lines = wrap(text, maxW);
+    while (lines.length > maxLines && size > minSize) { size *= 0.92; ctx.font = fontOf(text, size); lines = wrap(text, maxW); }
+    return { lines, size, lh: size * (DEV.test(text) ? 1.36 : 1.18) };
+  }
+  // Where the platforms draw their buttons and caption on a vertical reel; captions and key labels stay clear of it.
+  const SAFE = W / H < 0.8 ? { bottom: 400 * U, right: 140 * U } : { bottom: 90 * U, right: 60 * U };
 
   /** Word-wraps on spaces to maxWidth using the context's current font. */
   function wrap(text, maxWidth) {
@@ -212,5 +223,5 @@
     }
   }
 
-  window.Reel = { R, W, H, U, ctx, canvas, DEV, clamp, lerp, prog, ease, sceneAt, font, head, wrap, kit: KIT, accent, accent2, accentOn, contrast, drawLogo, chunkWords, chunks, chunkAt, endsSentence, activeWord, reveal, mulberry, start };
+  window.Reel = { R, W, H, U, ctx, canvas, DEV, clamp, lerp, prog, ease, sceneAt, font, head, wrap, fit, SAFE, kit: KIT, accent, accent2, accentOn, contrast, drawLogo, chunkWords, chunks, chunkAt, endsSentence, activeWord, reveal, mulberry, start };
 })();

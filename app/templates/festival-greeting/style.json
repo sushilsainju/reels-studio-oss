@@ -1,0 +1,8 @@
+{
+  "id": "festival-greeting",
+  "name": "Festival Greeting",
+  "category": "Greetings",
+  "description": "Saffron to magenta with swaying bunting, falling marigold petals and a turning rangoli ring behind a big greeting. For Dashain, Tihar, Holi, New Year and shop greetings.",
+  "music": "plucks",
+  "scriptHint": "A short festival greeting. The heading is the greeting itself (2-4 words, e.g. 'शुभ दीपावली'); the labels are 0-3 short wishes (health, happiness, success). Warm, simple lines."
+}

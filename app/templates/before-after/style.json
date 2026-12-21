@@ -1,0 +1,8 @@
+{
+  "id": "before-after",
+  "name": "Before / After",
+  "category": "Comparisons",
+  "description": "Two panels: the 'before' in grey, then the 'after' wipes in over it in colour, with a cross and a tick. For makeovers, myths vs facts, old vs new and results.",
+  "music": "pulse",
+  "scriptHint": "A comparison. Each scene is one change: the heading names it (2-5 words), labels[0] is the before (a short phrase), labels[1] is the after. An intro or closing scene may have no labels."
+}

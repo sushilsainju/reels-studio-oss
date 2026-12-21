@@ -9,6 +9,11 @@ const errs: string[] = []; p.on("pageerror", e => errs.push(e.message)); p.on("c
 await p.route("http://reel.local/**", async r => { const f = path.join(dir, decodeURIComponent(new URL(r.request().url()).pathname)); try { await r.fulfill({ body: await readFile(f), headers: {"content-type": f.endsWith(".js")?"text/javascript":f.endsWith(".css")?"text/css":f.endsWith(".woff2")?"font/woff2":"text/html"} }); } catch { await r.fulfill({status:404}); } });
 // signal "rendered by the worker" so the demo does not loop
 await p.addInitScript(() => { (window as any).__STILL = true; });
+// SIZE=1080x1080: draw a template's own demo (its demo.js) at another size
+if (process.env.SIZE) {
+  const [w, h] = process.env.SIZE.split("x").map(Number);
+  await p.addInitScript(([w, h]) => { let v: unknown; Object.defineProperty(window, "REEL_DEMO", { set(x) { v = { ...x, width: w, height: h }; }, get() { return v; } }); }, [w, h]);
+}
 // KIT=1 [KIT_LOGO=file.png] [KIT_FONT=Poppins]: draw with a demo brand kit (colours, heading font, logo, outro text)
 if (process.env.KIT) {
   const logo = process.env.KIT_LOGO ? `data:image/png;base64,${(await readFile(process.env.KIT_LOGO)).toString("base64")}` : null;
