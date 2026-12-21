@@ -108,9 +108,12 @@ export function adminGrant(actorId: string, userId: string, amount: number, note
   });
 }
 
-/** Counts one use of a monthly allowance (e.g. AI scripts), or throws 402 when it is used up. */
+export const SUSPENDED = "Your account is suspended. Contact support.";
+
+/** Counts one use of a monthly allowance (e.g. AI scripts), or throws 402 when it is used up (403 when suspended). */
 export function useAllowance(userId: string, kind: "ai-script", max: (p: Plan) => number) {
   return withUser(userId, async (tx, sub, plan) => {
+    if (sub.suspendedAt) throw new HttpError(403, SUSPENDED);
     const limit = max(plan);
     const r = limit <= 0 ? [] : await tx.insert(usageCounter).values({ userId, kind, periodStart: sub.periodStart, count: 1 })
       .onConflictDoUpdate({

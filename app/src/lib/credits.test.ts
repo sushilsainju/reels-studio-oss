@@ -88,4 +88,14 @@ describe.skipIf(!url)("credits ledger", () => {
     await credits.releaseAllowance(U, "ai-script", period!);
     expect((await usage()).aiScripts).toEqual({ used: 9, max: 10 });
   });
+
+  test("allows max calls per window, then 429, and a new window starts over", async () => {
+    const { rateLimit } = await import("./limit");
+    const who = `rl${Date.now()}`;
+    for (let i = 0; i < 3; i++) await rateLimit(who, "x", 3, 60);
+    await expect(rateLimit(who, "x", 3, 60)).rejects.toMatchObject({ status: 429 });
+    await db.pool.query(`UPDATE rate_limit SET window_start = now() - interval '61 seconds' WHERE key = $1`, [`${who}:x`]);
+    await rateLimit(who, "x", 3, 60);
+    await db.pool.query(`DELETE FROM rate_limit WHERE key = $1`, [`${who}:x`]);
+  });
 });

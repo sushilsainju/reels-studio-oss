@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { render } from "@/lib/db/schema";
 import { directorAllowedFor, env } from "@/lib/env";
 import { handle, HttpError, requireUser } from "@/lib/http";
-import { spend, withUser } from "@/lib/credits";
+import { spend, SUSPENDED, withUser } from "@/lib/credits";
 import { newId } from "@/lib/ids";
 import { RENDER_COST } from "@/lib/plans";
 import { ownedProject, renderDto } from "@/lib/projects";
@@ -39,7 +39,7 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
 
   const rid = newId();
   await withUser(user.id, async (tx, sub, plan) => {
-    if (sub.suspendedAt) throw new HttpError(403, "Your account is suspended. Contact support.");
+    if (sub.suspendedAt) throw new HttpError(403, SUSPENDED);
     const max = Math.min(plan.concurrentRenders, env.render.maxActivePerUser);
     const [{ n }] = await tx.select({ n: sql<number>`count(*)::int` }).from(render)
       .where(and(eq(render.userId, user.id), inArray(render.status, ["queued", "running", "canceling"])));
