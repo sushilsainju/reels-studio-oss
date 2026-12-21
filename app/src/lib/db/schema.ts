@@ -198,6 +198,28 @@ export const socialAccount = pgTable("social_account", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("social_account_unique").on(t.userId, t.provider, t.externalId)]);
 
+export type PostStatus = "scheduled" | "publishing" | "published" | "failed" | "canceled";
+
+/** One reel going to one account. "Post now" is a post scheduled for now; the worker publishes due posts (src/worker/social.ts). */
+export const socialPost = pgTable("social_post", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  renderId: text("render_id").notNull().references(() => render.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull().references(() => socialAccount.id, { onDelete: "cascade" }),
+  title: text("title").notNull().default(""),
+  caption: text("caption").notNull().default(""),
+  privacy: text("privacy").$type<"public" | "unlisted" | "private">().notNull().default("public"),
+  status: text("status").$type<PostStatus>().notNull().default("scheduled"),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull().defaultNow(),
+  attempts: integer("attempts").notNull().default(0),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  externalId: text("external_id"),
+  url: text("url"),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("social_post_due_idx").on(t.status, t.scheduledAt), index("social_post_render_idx").on(t.renderId)]);
+
 export type CostKind = "template" | "director" | "script" | "voice";
 
 /** What one job cost us (estimated USD from src/lib/costs.ts), for pricing credits. Kept, without the user, after account deletion. */

@@ -84,3 +84,11 @@ export function inviteMail(to: string, name: string, url: string, code: string, 
 export function feedbackMail(to: string, from: string, page: string, message: string): Mail {
   return build(to, `Feedback from ${from}`, page, { ne: [`${from} लेख्नुहुन्छ:`], en: [message], button: "Open the page" });
 }
+
+export function postFailedMail(to: string, account: string, url: string, error: string): Mail {
+  return build(to, `Your reel wasn't posted to ${account}`, url, {
+    ne: [`तपाईंको रिल ${account} मा पोस्ट हुन सकेन।`, "कारण तल अंग्रेजीमा छ। फेरि प्रयास गर्न प्रोजेक्ट खोल्नुहोस्।"],
+    en: [`Your reel couldn't be posted to ${account}.`, error.slice(0, 500), "Open the project to try again."],
+    button: "Open the project",
+  });
+}
