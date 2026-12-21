@@ -180,6 +180,24 @@ export const feedback = pgTable("feedback", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// ---- social posting ----
+export type SocialProvider = "facebook" | "instagram" | "youtube";
+
+/** A Facebook Page, Instagram business account or YouTube channel the user connected. Tokens are encrypted (src/lib/social/crypto.ts). */
+export const socialAccount = pgTable("social_account", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  provider: text("provider").$type<SocialProvider>().notNull(),
+  externalId: text("external_id").notNull(),
+  name: text("name").notNull(),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  status: text("status").$type<"ok" | "reauth">().notNull().default("ok"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("social_account_unique").on(t.userId, t.provider, t.externalId)]);
+
 export type CostKind = "template" | "director" | "script" | "voice";
 
 /** What one job cost us (estimated USD from src/lib/costs.ts), for pricing credits. Kept, without the user, after account deletion. */
