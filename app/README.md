@@ -4,7 +4,7 @@ A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or E
 
 - **Script:** type it scene by scene, or generate it with Claude, OpenAI, Gemini or a local Ollama model. Every scene has narration, an on-screen heading, a highlight word, up to 4 labels and optional subtitle text.
 - **Timeline:** see each scene on the clock, voice scenes one by one or all at once, and play the whole voice-over.
-- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English; free), Kokoro (English, offline, free), Gemini TTS and OpenAI TTS (with API keys). Every voice has a sample button.
+- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English) through Azure AI Speech, or the free Edge service when self-hosting; Kokoro (English, offline); premium Gemini TTS and OpenAI TTS (+1 credit a render, paid plans). Every voice has a sample button.
 - **Styles:** three built-in templates that render in 1–3 minutes (Paper Steps, Bold Captions, Diya Glow), and Director mode: Claude Code directs a custom film in any of the 100 Lemo-Opuscar styles (30–60 minutes).
 - **Output:** 9:16, 1:1 or 16:9 MP4 at 30 fps with music, loudness set to −14 LUFS, burned-in captions, an `.srt` file and a poster image.
 - **Accounts:** email and password sign-in; every user sees only their own reels.
@@ -32,7 +32,7 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
    director mode: voice each scene → BRIEF.md → `claude -p` with Lemo-Opuscar → upload the film
 ```
 
-**Plans and credits.** `src/lib/plans.ts` holds the plans (Free, Creator, Pro). A template reel costs 1 credit, taken when the render is queued and given back if it fails or is canceled. The balance is the sum of `credit_ledger`; plan credits arrive at the start of each monthly period and the unused ones expire at its end, while credits an admin adds never expire. A plan also sets the longest reel, the resolution (Free renders at 720p), AI scripts per month and renders at once. Admins (`ADMIN_EMAILS`) manage users at `/admin`.
+**Plans and credits.** `src/lib/plans.ts` holds the plans (Free, Creator, Pro). A template reel costs 1 credit, taken when the render is queued and given back if it fails or is canceled. The balance is the sum of `credit_ledger`; plan credits arrive at the start of each monthly period and the unused ones expire at its end, while credits an admin adds never expire. A plan also sets the longest reel, the resolution (Free renders at 720p), AI scripts per month and renders at once. Admins (`ADMIN_EMAILS`) manage users at `/admin`, which also shows what each kind of job costs (estimates recorded per job in `job_cost`, prices in `src/lib/costs.ts`).
 
 **Billing.** Stripe, with prices in `src/lib/billing.ts`: Creator and Pro monthly or yearly, and credit packs, in a Standard and a cheaper South Asia set chosen from the visitor's country (the CDN's country header). `/pricing` shows them; checkout and the Stripe customer portal handle paying, switching and cancelling; the webhook (`/api/billing/webhook`) keeps each user's plan in step with Stripe and adds bought credits. Free renders end with a short "Made with Reels Studio" card. Without Stripe keys, payments are simply off.
 
@@ -61,5 +61,5 @@ Copy a folder in `templates/`, change `style.json` (`id`, `name`, `description`,
 
 - Card payments only (Stripe); eSewa and Khalti wait for a Nepali business entity.
 - Word timings are spread by word length, not measured; forced alignment (WhisperX) would sync captions exactly.
-- Microsoft's voices go through edge-tts, an unofficial client: check Microsoft's terms before selling videos made with them, or switch to Azure Speech with a key.
+- Without `AZURE_SPEECH_KEY`, Microsoft's voices need `ALLOW_EDGE_VOICES=true` and go through edge-tts, an unofficial client that is not licensed for commercial use: fine for your own reels, not for a hosted product.
 - Posting to Facebook, Instagram, YouTube and TikTok is not built yet.

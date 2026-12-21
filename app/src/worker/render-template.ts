@@ -4,7 +4,6 @@ import type { RenderRow } from "../lib/db/schema";
 import { env } from "../lib/env";
 import { decodeMono, run, SR, writeWav } from "../lib/media";
 import { frameSize } from "../lib/script";
-import { storage } from "../lib/storage";
 import { templateStyles } from "../lib/styles";
 import { buildTimeline, toSrt } from "../lib/timeline";
 import { voiceLines } from "../lib/tts";
@@ -37,7 +36,7 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
     // 1. voice every scene that has narration
     await ctl.stage("Voicing the script", 0.02);
     const spoken = script.scenes.filter((s) => s.say.trim());
-    const voiced = await voiceLines(settings.voice, spoken.map((s) => ({ id: s.id, text: s.say })), path.join(dir, "voice"));
+    const voiced = await voiceLines(settings.voice, spoken.map((s) => ({ id: s.id, text: s.say })), path.join(dir, "voice"), { onSynthesized: (n) => { ctl.ttsChars += n; } });
     ctl.log(`Voiced ${spoken.length} scenes with ${settings.voice.provider}/${settings.voice.id}.`);
 
     // 2. timeline
@@ -123,9 +122,9 @@ export async function renderTemplate(job: RenderRow, ctl: JobControl) {
     await writeFile(srt, toSrt(timeline));
 
     const base = `u/${job.userId}/renders/${job.id}`;
-    await storage.putFile(`${base}/reel.mp4`, out, "video/mp4");
-    await storage.putFile(`${base}/poster.jpg`, poster, "image/jpeg");
-    await storage.putFile(`${base}/captions.srt`, srt, "application/x-subrip");
+    await ctl.store(`${base}/reel.mp4`, out, "video/mp4");
+    await ctl.store(`${base}/poster.jpg`, poster, "image/jpeg");
+    await ctl.store(`${base}/captions.srt`, srt, "application/x-subrip");
     await ctl.finish({ outputKey: `${base}/reel.mp4`, posterKey: `${base}/poster.jpg`, srtKey: `${base}/captions.srt`, timeline });
   } finally {
     if (process.env.KEEP_WORK !== "1") await rm(dir, { recursive: true, force: true }).catch(() => {});

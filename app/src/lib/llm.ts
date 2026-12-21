@@ -61,14 +61,19 @@ export async function listModels(p: LlmProvider): Promise<{ models: string[]; de
   return { models, defaultModel };
 }
 
-async function complete(p: LlmProvider, model: string, system: string, user: string): Promise<string> {
+export type LlmUsage = { provider: LlmProvider; model: string; inputTokens: number; outputTokens: number };
+type Completion = { text: string; inputTokens: number; outputTokens: number };
+const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+async function complete(p: LlmProvider, model: string, system: string, user: string): Promise<Completion> {
   if (p === "anthropic") {
     const j = await getJson("https://api.anthropic.com/v1/messages", { method: "POST", headers: anHeaders(), body: JSON.stringify({ model, max_tokens: 8000, system, messages: [{ role: "user", content: user }] }) }, "Anthropic");
-    return (j.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    const text = (j.content ?? []).filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    return { text, inputTokens: n(j.usage?.input_tokens), outputTokens: n(j.usage?.output_tokens) };
   }
   if (p === "openai") {
     const j = await getJson("https://api.openai.com/v1/chat/completions", { method: "POST", headers: oaHeaders(), body: JSON.stringify({ model, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: user }] }) }, "OpenAI");
-    return j.choices?.[0]?.message?.content ?? "";
+    return { text: j.choices?.[0]?.message?.content ?? "", inputTokens: n(j.usage?.prompt_tokens), outputTokens: n(j.usage?.completion_tokens) };
   }
   if (p === "gemini") {
     const j = await getJson(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -76,10 +81,11 @@ async function complete(p: LlmProvider, model: string, system: string, user: str
       headers: gemHeaders(),
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { responseMimeType: "application/json" } }),
     }, "Gemini");
-    return (j.candidates?.[0]?.content?.parts ?? []).map((x: { text?: string }) => x.text ?? "").join("");
+    const text = (j.candidates?.[0]?.content?.parts ?? []).map((x: { text?: string }) => x.text ?? "").join("");
+    return { text, inputTokens: n(j.usageMetadata?.promptTokenCount), outputTokens: n(j.usageMetadata?.candidatesTokenCount) + n(j.usageMetadata?.thoughtsTokenCount) };
   }
   const j = await getJson(`${env.ollamaUrl.replace(/\/$/, "")}/api/chat`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model, stream: false, format: "json", messages: [{ role: "system", content: system }, { role: "user", content: user }] }) }, "Ollama");
-  return j.message?.content ?? "";
+  return { text: j.message?.content ?? "", inputTokens: n(j.prompt_eval_count), outputTokens: n(j.eval_count) };
 }
 
 export const GenerateSchema = z.object({
@@ -105,7 +111,7 @@ Rules:
 - About 2.5 spoken words per second; one or two sentences per scene; 4 to 10 scenes.
 - Be accurate. If the brief asks for facts you are not sure of, keep the claim general rather than inventing numbers.`;
 
-export async function generateScript(input: z.infer<typeof GenerateSchema>): Promise<Script> {
+export async function generateScript(input: z.infer<typeof GenerateSchema>): Promise<{ script: Script; usage: LlmUsage }> {
   if (!providerConfigured(input.provider)) throw new HttpError(400, `${LLM_LABELS[input.provider]} is not set up on this server.`);
   const lang = languageName(input.language);
   const user = [
@@ -115,8 +121,8 @@ export async function generateScript(input: z.infer<typeof GenerateSchema>): Pro
     input.styleHint ? `Visual style the reel will use: ${input.styleHint}` : "",
     `Brief:\n${input.brief}`,
   ].filter(Boolean).join("\n");
-  const raw = await complete(input.provider, input.model, SYSTEM, user);
-  return parseScript(raw, input.language);
+  const c = await complete(input.provider, input.model, SYSTEM, user);
+  return { script: parseScript(c.text, input.language), usage: { provider: input.provider, model: input.model, inputTokens: c.inputTokens, outputTokens: c.outputTokens } };
 }
 
 export function parseScript(raw: string, language: string): Script {

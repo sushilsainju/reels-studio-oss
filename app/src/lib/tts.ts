@@ -7,20 +7,21 @@ import { HttpError } from "./http-error";
 import { normalizeSpeech, probeDuration, run } from "./media";
 import type { VoiceRef } from "./script";
 import { storage } from "./storage";
-import { findVoice, providerAvailable } from "./voices";
+import { findVoice, providerAvailable, ttsEngine } from "./voices";
 
 export type Line = { id: string; text: string };
 export type VoicedLine = { file: string; duration: number; key: string };
 
 const hashOf = (v: VoiceRef, text: string) =>
   createHash("sha1").update(JSON.stringify([v.provider, v.id, Number(v.rate.toFixed(2)), text.trim()])).digest("hex").slice(0, 24);
-export const cacheKey = (v: VoiceRef, text: string) => `cache/tts/${v.provider}/${hashOf(v, text)}.wav`;
+// Keyed by engine, not provider: Azure and Edge speak the same voice ids slightly differently.
+export const cacheKey = (v: VoiceRef, text: string) => `cache/tts/${ttsEngine(v.provider)}/${hashOf(v, text)}.wav`;
 
 /**
  * Voices each line once and caches the result in storage, so editing one scene only re-voices that scene.
  * Writes <outDir>/<line.id>.wav (24 kHz mono, silence trimmed) and returns its duration.
  */
-export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string, opts: { cacheOnly?: boolean } = {}): Promise<Record<string, VoicedLine>> {
+export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string, opts: { cacheOnly?: boolean; onSynthesized?: (chars: number) => void } = {}): Promise<Record<string, VoicedLine>> {
   if (!findVoice(voice)) throw new HttpError(400, `Unknown voice ${voice.provider}/${voice.id}.`);
   const avail = providerAvailable(voice.provider);
   if (!avail.ok) throw new HttpError(400, `That voice is not available on this server: ${avail.reason}.`);
@@ -43,6 +44,7 @@ export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string,
   const tmp = await mkdtemp(path.join(os.tmpdir(), "reels-tts-"));
   try {
     await synthesize(voice, missing.map((m) => ({ id: m.hash, text: m.line.text })), tmp);
+    opts.onSynthesized?.(missing.reduce((n, m) => n + m.line.text.length, 0));
     for (const m of missing) {
       const made = path.join(tmp, `${m.hash}.wav`);
       await storage.putFile(m.key, made, "audio/wav");
@@ -57,13 +59,15 @@ export async function voiceLines(voice: VoiceRef, lines: Line[], outDir: string,
 }
 
 async function synthesize(voice: VoiceRef, lines: Line[], dir: string) {
-  if (voice.provider === "edge" || voice.provider === "kokoro") return synthLemo(voice, lines, dir);
+  const engine = ttsEngine(voice.provider);
+  if (engine === "edge" || engine === "kokoro") return synthLemo(voice, lines, dir);
   for (const line of lines) {
     const raw = path.join(dir, `${line.id}.raw`);
-    const fmt = voice.provider === "gemini" ? await geminiTts(voice, line.text, raw) : await openaiTts(voice, line.text, raw);
+    const fmt = engine === "azure" ? await azureTts(voice, line.text, raw) : engine === "gemini" ? await geminiTts(voice, line.text, raw) : await openaiTts(voice, line.text, raw);
     const decoded = path.join(dir, `${line.id}.dec.wav`);
     const args = fmt.pcmRate ? ["-f", "s16le", "-ar", String(fmt.pcmRate), "-ac", "1", "-i", raw] : ["-i", raw];
-    const tempo = Math.abs(voice.rate - 1) > 0.01 ? ["-af", `atempo=${voice.rate.toFixed(2)}`] : [];
+    // Azure sets the speed in SSML; the others are sped up afterwards.
+    const tempo = engine !== "azure" && Math.abs(voice.rate - 1) > 0.01 ? ["-af", `atempo=${voice.rate.toFixed(2)}`] : [];
     await run(env.ffmpeg, ["-y", "-v", "error", ...args, ...tempo, decoded]);
     await normalizeSpeech(decoded, path.join(dir, `${line.id}.wav`));
   }
@@ -89,6 +93,35 @@ async function synthLemo(voice: VoiceRef, lines: Line[], dir: string) {
     throw new HttpError(500, `Voice generation failed: ${msg.slice(-400)}`);
   }
   for (const l of lines) await copyFile(path.join(out, `${l.id}.wav`), path.join(dir, `${l.id}.wav`));
+}
+
+const xml = (t: string) => t.replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!);
+
+/** SSML for one line; the voice id (e.g. ne-NP-SagarNeural) carries its language. */
+export function azureSsml(voice: VoiceRef, text: string) {
+  const lang = voice.id.split("-").slice(0, 2).join("-");
+  const pct = Math.round((voice.rate - 1) * 100);
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${xml(lang)}"><voice name="${xml(voice.id)}"><prosody rate="${pct >= 0 ? "+" : ""}${pct}%">${xml(text.trim())}</prosody></voice></speak>`;
+}
+
+/** Azure AI Speech REST: the licensed engine for the Microsoft neural voices. */
+async function azureTts(voice: VoiceRef, text: string, rawFile: string): Promise<{ pcmRate?: number }> {
+  const r = await fetch(`https://${encodeURIComponent(env.azure.region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": env.azure.key,
+      "content-type": "application/ssml+xml",
+      "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+      "user-agent": "reels-studio",
+    },
+    body: azureSsml(voice, text),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (r.status === 401 || r.status === 403) throw new HttpError(502, "Azure Speech rejected the key. Check AZURE_SPEECH_KEY and AZURE_SPEECH_REGION.");
+  if (r.status === 429) throw new HttpError(429, "The speech service is busy. Try again in a minute.");
+  if (!r.ok) throw new HttpError(502, `Azure Speech returned ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  await writeFile(rawFile, Buffer.from(await r.arrayBuffer()));
+  return {};
 }
 
 async function geminiTts(voice: VoiceRef, text: string, rawFile: string): Promise<{ pcmRate?: number }> {

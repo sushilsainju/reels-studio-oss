@@ -1,6 +1,8 @@
+import { stat } from "node:fs/promises";
 import { eq } from "drizzle-orm";
 import { db, pool } from "../lib/db";
 import { render, type RenderRow } from "../lib/db/schema";
+import { storage } from "../lib/storage";
 
 export class Canceled extends Error {
   constructor() {
@@ -36,7 +38,16 @@ export class JobControl {
   private lastWrite = 0;
   private logBuf: string[] = [];
   canceled = false;
+  /** For the cost record: characters sent to a TTS engine (cache misses) and bytes stored. */
+  ttsChars = 0;
+  storageBytes = 0;
   constructor(public id: string) {}
+
+  /** Uploads one output file and counts its size. */
+  async store(key: string, file: string, type: string) {
+    await storage.putFile(key, file, type);
+    this.storageBytes += (await stat(file)).size;
+  }
 
   async stage(stage: string, progress: number) {
     await this.write({ stage, progress }, true);

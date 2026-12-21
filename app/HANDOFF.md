@@ -32,6 +32,18 @@ To turn it on (test mode first):
 5. Optional: a Radar rule to block South Asia prices paid with cards from elsewhere (Checkout can't restrict billing countries). Mismatches are logged as `[billing] … pays South Asia prices with a billing address in …`.
 6. Turn on Stripe Tax or decide on tax before going live; prices are set as tax-exclusive.
 
+## Step 5: voices and costs (done 20 Dec, branch `step/5-voices`, stacked on step 4)
+
+- Microsoft voices (same ids, so saved projects keep working) go through **Azure AI Speech** when `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` are set. Without Azure they use Edge only if `ALLOW_EDGE_VOICES=true` (this Mac has it in `.env.local`); a hosted server without either shows them as unavailable. Proven against a faked Azure; no Azure resource exists yet.
+- **Premium voices** (OpenAI, Gemini): +1 credit a render, Creator or Pro only; Free users can play the sample. ElevenLabs waits for a key.
+- **Costs:** every render (done, failed or canceled), AI script and voice sample/lines records an estimated cost in `job_cost` (TTS characters actually synthesized, LLM tokens, render seconds, stored bytes). `/admin` shows the last 30 days by job, plan and engine. Prices are estimates in `src/lib/costs.ts`; check them against the providers' pages before setting credit prices.
+- Note: the OpenAI account behind `OPENAI_API_KEY` has no credits left (its TTS returned 429 during the check).
+
+To turn Azure on:
+1. Azure portal → create a **Speech** resource (F0 is free for 0.5M characters a month; S0 for production). Pick a region close to the server, e.g. Central India.
+2. Put a key in `AZURE_SPEECH_KEY` and the region id (e.g. `centralindia`) in `AZURE_SPEECH_REGION`; remove `ALLOW_EDGE_VOICES` on the hosted server.
+3. Render the Nepali smoke test (`npm run smoke -- diya-glow edge ne-NP-HemkalaNeural 9:16`) and listen: Azure and Edge voices should sound the same.
+
 ## Backlog, in order
 
 1. Post to Facebook Page Reels and Instagram (Meta Graph API; reuse the SupoClipper Meta app), then YouTube Shorts (Data API), then TikTok (Content Posting API: posts stay private until the app passes TikTok's audit).

@@ -28,3 +28,22 @@ export async function userDetail(id: string) {
     .from(render).where(eq(render.userId, id)).orderBy(desc(render.createdAt)).limit(20);
   return { user: u, ledger, renders: recent };
 }
+
+export type CostRow = {
+  kind: string; plan: string; engine: string | null; jobs: number; failed: number;
+  avgUsd: number; totalUsd: number; avgChars: number; avgTokens: number; avgSeconds: number;
+};
+
+/** Estimated cost per job over the last `days` days, by kind, plan and voice engine (for pricing credits). */
+export async function costReport(days = 30): Promise<CostRow[]> {
+  const r = await db.execute<CostRow>(sql`
+    SELECT kind, plan, tts_engine AS engine, count(*)::int AS jobs,
+      count(*) FILTER (WHERE status IN ('failed', 'canceled'))::int AS failed,
+      avg(usd)::float AS "avgUsd", sum(usd)::float AS "totalUsd",
+      avg(tts_chars)::float AS "avgChars", avg(llm_input_tokens + llm_output_tokens)::float AS "avgTokens",
+      avg(render_seconds)::float AS "avgSeconds"
+    FROM job_cost WHERE created_at > now() - make_interval(days => ${days})
+    GROUP BY kind, plan, tts_engine
+    ORDER BY array_position(ARRAY['template','director','script','voice'], kind), plan, tts_engine`);
+  return r.rows;
+}

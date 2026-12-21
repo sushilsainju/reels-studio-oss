@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/Header";
 import { inputCls } from "@/components/ui";
-import { listUsers } from "@/lib/admin";
+import { CostReport } from "@/components/CostReport";
+import { costReport, listUsers } from "@/lib/admin";
 import { currentUser, isAdmin } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -11,11 +12,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const me = await currentUser();
   if (!isAdmin(me)) notFound();
   const q = ((await searchParams).q ?? "").trim().slice(0, 200);
-  const users = await listUsers(q);
+  const [users, costs] = await Promise.all([listUsers(q), costReport()]);
   return (
     <>
       <Header email={me!.email} />
       <main className="mx-auto max-w-5xl p-6">
+        <CostReport rows={costs} />
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">Admin · Users</h1>
           <form className="flex gap-2">
