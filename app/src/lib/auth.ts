@@ -6,7 +6,7 @@ import { db } from "./db";
 import { account, session, user, verification } from "./db/schema";
 import { removeUserFiles } from "./account";
 import { track } from "./analytics";
-import { grantBeta } from "./credits";
+import { grantAdminPlan, grantBeta } from "./credits";
 import { env, googleEnabled } from "./env";
 import { consumeInvite, currentSignupGate, INVITE_COOKIE } from "./invites";
 import { sendMail } from "./mail";
@@ -62,7 +62,9 @@ export const auth = betterAuth({
           }
         },
         after: async (u) => {
-          if (env.signupMode === "invite" && !env.adminEmails.includes(u.email.toLowerCase())) await grantBeta(u.id, env.betaDays);
+          const admin = env.adminEmails.includes(u.email.toLowerCase());
+          if (admin) await grantAdminPlan(u.id);
+          else if (env.signupMode === "invite") await grantBeta(u.id, env.betaDays);
           track(u.id, "sign_up", { invited: env.signupMode === "invite" });
         },
       },

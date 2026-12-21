@@ -104,6 +104,11 @@ export function withUser<T>(userId: string, fn: (tx: Tx, sub: Subscription, plan
   });
 }
 
+/** Admins (ADMIN_EMAILS) get Pro, the plan with every feature, through the normal plan rules. No-op if already Pro. */
+export function grantAdminPlan(userId: string): Promise<Subscription> {
+  return withUser(userId, async (tx, sub) => (sub.plan === "pro" ? sub : changePlan(tx, sub, "pro", { provider: null, betaEndsAt: null })));
+}
+
 /** Private beta: Creator for free for `days`, through the normal plan rules (fresh period, Creator credits). */
 export function grantBeta(userId: string, days: number): Promise<Subscription> {
   return withUser(userId, (tx, sub) => changePlan(tx, sub, "creator", { provider: "beta", betaEndsAt: new Date(Date.now() + days * 86_400_000) }));
