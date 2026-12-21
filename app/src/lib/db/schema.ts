@@ -171,6 +171,15 @@ export const waitlist = pgTable("waitlist", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** In-app feedback from beta users; kept without the user if the account is deleted. */
+export const feedback = pgTable("feedback", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  page: text("page"),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type CostKind = "template" | "director" | "script" | "voice";
 
 /** What one job cost us (estimated USD from src/lib/costs.ts), for pricing credits. Kept, without the user, after account deletion. */
