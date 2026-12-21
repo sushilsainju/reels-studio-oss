@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { trackClient } from "@/lib/analytics-client";
 import { useEffect, useState } from "react";
 import type { Usage } from "@/lib/credits";
 
@@ -18,7 +19,7 @@ export function CreditCount() {
   if (!u) return null;
   const out = u.balance <= 0;
   return (
-    <Link href={out ? "/pricing" : "/settings/account"} title={`${u.plan.name} plan · renews ${day(u.renewsAt)}`}
+    <Link href={out ? "/pricing" : "/settings/account"} onClick={() => { if (out) trackClient("upgrade_click", { from: "credit_count" }); }} title={`${u.plan.name} plan · renews ${day(u.renewsAt)}`}
       className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs tabular-nums ${out ? "bg-red-50 text-red-700" : "bg-zinc-100 text-zinc-700"} hover:underline`}>
       {u.balance} credit{u.balance === 1 ? "" : "s"}{out && <span className="font-medium"> · get more</span>}
       <span className="hidden text-zinc-500 md:inline"> · renews {day(u.renewsAt)}</span>

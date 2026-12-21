@@ -1,6 +1,7 @@
 import "./load-env";
 import { env } from "../lib/env";
 import { pool } from "../lib/db";
+import { captureError, track } from "../lib/analytics";
 import { recordCost } from "../lib/costs";
 import { refundRenders } from "../lib/credits";
 import { ttsEngine } from "../lib/voices";
@@ -33,14 +34,17 @@ async function loop(mode: "template" | "director", n: number) {
     } catch (e) {
       console.error(`[${mode}#${n}] render ${job.id} failed:`, e instanceof Error ? e.message : e);
       status = "failed";
+      if (!ctl.canceled) captureError(e, { render_id: job.id, mode }, job.userId);
       await ctl.fail(e).catch((x) => console.error(x));
       await refundRenders(job.id).catch((x) => console.error(x));
     }
+    const seconds = (Date.now() - t0) / 1000;
+    track(job.userId, status === "done" ? "render_done" : "render_failed", { render_id: job.id, mode, seconds: Math.round(seconds), canceled: ctl.canceled, voice_provider: job.input.voice.provider });
     // Failed and canceled renders cost us too.
     await recordCost({
       userId: job.userId, renderId: job.id, kind: mode, status: ctl.canceled ? "canceled" : status,
       ttsEngine: ttsEngine(job.input.voice.provider), ttsChars: ctl.ttsChars,
-      renderSeconds: (Date.now() - t0) / 1000, storageBytes: ctl.storageBytes,
+      renderSeconds: seconds, storageBytes: ctl.storageBytes,
     });
   }
 }

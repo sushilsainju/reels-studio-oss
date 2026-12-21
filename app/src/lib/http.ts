@@ -1,3 +1,4 @@
+import { captureError } from "./analytics";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
@@ -40,6 +41,8 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
         return NextResponse.json({ error: `Invalid input${first ? ` at ${first.path.join(".")}: ${first.message}` : ""}` }, { status: 400 });
       }
       console.error(e);
+      const req = args[0] instanceof Request ? args[0] : undefined;
+      captureError(e, { path: req ? new URL(req.url).pathname : undefined, method: req?.method });
       return NextResponse.json({ error: e instanceof Error ? e.message : "Something went wrong." }, { status: 500 });
     }
   };

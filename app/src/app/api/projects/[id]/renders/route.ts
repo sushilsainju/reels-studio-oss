@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { track } from "@/lib/analytics";
 import { db } from "@/lib/db";
 import { render } from "@/lib/db/schema";
 import { directorAllowedFor, env } from "@/lib/env";
@@ -52,6 +53,7 @@ export const POST = handle(async (_req: Request, { params }: Ctx) => {
     });
     await spend(tx, sub, rid, renderCost(style.kind, settings.voice.provider));
   });
+  track(user.id, "render_queued", { render_id: rid, mode: style.kind, style: style.id, voice_provider: settings.voice.provider, aspect: settings.aspect });
   const [row] = await db.select().from(render).where(eq(render.id, rid));
   return NextResponse.json({ render: await renderDto(row) });
 });
