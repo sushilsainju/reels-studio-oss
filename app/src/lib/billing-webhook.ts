@@ -61,8 +61,22 @@ async function topUp(tx: Tx, session: Stripe.Checkout.Session, mails: Mail[]) {
   const sub = await ensurePeriod(tx, userId);
   await tx.insert(creditLedger).values({ userId, delta: pack.credits, reason: "top-up", periodStart: sub.periodStart, note: `checkout ${session.id}` });
   const who = await contact(tx, userId);
-  // One-time payments have no hosted invoice (invoice_creation is off), so the receipt links to the account page.
-  if (who) mails.push(receiptMail(who.email, who.name, `${pack.credits} credits`, usd(session.amount_total ?? 0), `${env.appUrl}/settings/account`));
+  if (who) mails.push(receiptMail(who.email, who.name, `${pack.credits} credits`, usd(session.amount_total ?? 0), await receiptUrl(session)));
+}
+
+/** One-time payments have no hosted invoice (invoice_creation is off): link Stripe's receipt for the charge, else the account page. */
+async function receiptUrl(session: Stripe.Checkout.Session): Promise<string> {
+  const pi = idOf(session.payment_intent);
+  try {
+    if (pi) {
+      const intent = await stripe().paymentIntents.retrieve(pi, { expand: ["latest_charge"] });
+      const charge = intent.latest_charge;
+      if (charge && typeof charge !== "string" && charge.receipt_url) return charge.receipt_url;
+    }
+  } catch (e) {
+    console.warn(`[billing] no receipt link for ${session.id}`, e);
+  }
+  return `${env.appUrl}/settings/account`;
 }
 
 async function invoiceMail(tx: Tx, invoice: Stripe.Invoice, failed: boolean, mails: Mail[]) {

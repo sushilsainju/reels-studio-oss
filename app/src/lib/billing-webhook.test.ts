@@ -8,6 +8,7 @@ describe.skipIf(!url)("Stripe webhook", () => {
   const SECRET = "whsec_test_secret";
   const subs: Record<string, unknown> = {};
   const sent: { to: string; subject: string }[] = [];
+  const bodies: string[] = [];
   let POST: (req: Request) => Promise<Response>;
   let signer: import("stripe").default;
   let db: typeof import("./db");
@@ -42,8 +43,9 @@ describe.skipIf(!url)("Stripe webhook", () => {
     signer = new Stripe("sk_test_fake");
     const fake = new Stripe("sk_test_fake");
     fake.subscriptions.retrieve = (async (id: string) => subs[id]) as never;
+    fake.paymentIntents.retrieve = (async () => ({ latest_charge: { receipt_url: "https://pay.stripe.com/receipts/r_t" } })) as never;
     (await import("./stripe")).setStripe(fake);
-    (await import("./mail")).setMailTransport(async (m) => { sent.push({ to: m.to, subject: m.subject }); });
+    (await import("./mail")).setMailTransport(async (m) => { sent.push({ to: m.to, subject: m.subject }); bodies.push(m.text); });
     POST = (await import("../app/api/billing/webhook/route")).POST;
     await db.db.insert(schema.user).values({ id: W, name: "Maya", email: `${W}@example.com`, emailVerified: true });
   });
@@ -105,11 +107,12 @@ describe.skipIf(!url)("Stripe webhook", () => {
   test("a top-up adds credits once and sends a receipt", async () => {
     const before = (await state()).balance;
     sent.length = 0;
-    const session = { id: "cs_t", object: "checkout.session", mode: "payment", payment_status: "paid", amount_total: 150, metadata: { userId: W, kind: "topup", pack: "10" } };
+    const session = { id: "cs_t", object: "checkout.session", mode: "payment", payment_status: "paid", amount_total: 150, payment_intent: "pi_t", metadata: { userId: W, kind: "topup", pack: "10" } };
     await send("checkout.session.completed", session, { id: `evt_${W}_topup` });
     await send("checkout.session.completed", session, { id: `evt_${W}_topup` });
     expect((await state()).balance).toBe(before + 10);
     expect(sent).toEqual([{ to: `${W}@example.com`, subject: "रसिद / Receipt: 10 credits" }]);
+    expect(bodies.at(-1)).toContain("https://pay.stripe.com/receipts/r_t");
   });
 
   test("a failed payment emails the card-update link", async () => {
