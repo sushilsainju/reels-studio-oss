@@ -35,6 +35,7 @@ describe.skipIf(!url)("Stripe webhook", () => {
     vi.stubEnv("DATABASE_URL", url!);
     vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fake");
     vi.stubEnv("STRIPE_WEBHOOK_SECRET", SECRET);
+    vi.stubEnv("ADMIN_EMAILS", "admin@example.com");
     db = await import("./db");
     schema = await import("./db/schema");
     credits = await import("./credits");
@@ -43,7 +44,7 @@ describe.skipIf(!url)("Stripe webhook", () => {
     signer = new Stripe("sk_test_fake");
     const fake = new Stripe("sk_test_fake");
     fake.subscriptions.retrieve = (async (id: string) => subs[id]) as never;
-    fake.paymentIntents.retrieve = (async () => ({ latest_charge: { receipt_url: "https://pay.stripe.com/receipts/r_t" } })) as never;
+    fake.paymentIntents.retrieve = (async () => ({ metadata: { userId: W, kind: "topup", pack: "10" }, latest_charge: { receipt_url: "https://pay.stripe.com/receipts/r_t" } })) as never;
     (await import("./stripe")).setStripe(fake);
     (await import("./mail")).setMailTransport(async (m) => { sent.push({ to: m.to, subject: m.subject }); bodies.push(m.text); });
     POST = (await import("../app/api/billing/webhook/route")).POST;
@@ -113,6 +114,23 @@ describe.skipIf(!url)("Stripe webhook", () => {
     expect((await state()).balance).toBe(before + 10);
     expect(sent).toEqual([{ to: `${W}@example.com`, subject: "रसिद / Receipt: 10 credits" }]);
     expect(bodies.at(-1)).toContain("https://pay.stripe.com/receipts/r_t");
+  });
+
+  test("a refunded top-up takes its credits back, partial refunds only once each", async () => {
+    const before = (await state()).balance;
+    const charge = (refunded: number) => ({ id: "ch_t", object: "charge", payment_intent: "pi_t", amount: 150, amount_refunded: refunded });
+    await send("charge.refunded", charge(75));
+    expect((await state()).balance).toBe(before - 5);
+    await send("charge.refunded", charge(150));
+    await send("charge.refunded", charge(150));
+    expect((await state()).balance).toBe(before - 10);
+  });
+
+  test("a dispute emails the admins a dashboard link", async () => {
+    sent.length = 0;
+    await send("charge.dispute.created", { id: "dp_1", object: "dispute", amount: 999, reason: "fraudulent", charge: "ch_t" });
+    expect(sent).toEqual([{ to: "admin@example.com", subject: "Stripe dispute: $9.99" }]);
+    expect(bodies.at(-1)).toContain("https://dashboard.stripe.com/test/disputes/dp_1");
   });
 
   test("a failed payment emails the card-update link", async () => {

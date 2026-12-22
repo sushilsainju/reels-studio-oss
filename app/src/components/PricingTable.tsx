@@ -35,6 +35,8 @@ export function PricingTable({ set, signedIn, usage, billingOn }: Props) {
   const [error, setError] = useState<string | null>(null);
   const current = usage?.plan.id as PlanId | undefined;
   const paid = current && current !== "free";
+  // A paid plan given by an admin or the beta has no subscription to manage: no portal buttons, which would only fail.
+  const granted = paid && !usage?.subscribed;
 
   async function go(path: string, body?: object, key = path) {
     trackClient("upgrade_click", { from: "pricing", target: path.endsWith("portal") ? "portal" : (body as { plan?: string; pack?: string } | undefined)?.plan ?? `topup_${(body as { pack?: string } | undefined)?.pack}`, interval });
@@ -48,10 +50,11 @@ export function PricingTable({ set, signedIn, usage, billingOn }: Props) {
   function action(id: PlanId) {
     if (!signedIn) return <Link href="/signup" className={id === "creator" ? primary : secondary}>{id === "free" ? t.startFree : t.getStarted}</Link>;
     if (current === id) {
-      return usage?.billing && paid
+      return usage?.subscribed && paid
         ? <button className={secondary} disabled={!!busy} onClick={() => go("/api/billing/portal")}>{busy === "/api/billing/portal" ? t.opening : t.manageBilling}</button>
         : <button className={secondary} disabled>{t.yourPlan}</button>;
     }
+    if (granted) return null;
     if (id === "free") return paid ? <button className={secondary} disabled={!!busy} onClick={() => go("/api/billing/portal")}>{t.cancelInBilling}</button> : null;
     if (!billingOn) return <button className={secondary} disabled>{t.paymentsNotSetUp}</button>;
     if (paid) return <button className={id === "creator" ? primary : secondary} disabled={!!busy} onClick={() => go("/api/billing/portal")}>{t.switchInBilling}</button>;

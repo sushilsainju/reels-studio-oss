@@ -39,6 +39,8 @@ export const env = {
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY ?? "",
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+    /** Stripe Tax: turn on only once registered to collect tax somewhere (Dashboard → Tax → Registrations). */
+    tax: process.env.STRIPE_TAX === "true",
   },
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID ?? "",

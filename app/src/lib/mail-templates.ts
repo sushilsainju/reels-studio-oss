@@ -85,6 +85,14 @@ export function feedbackMail(to: string, from: string, page: string, message: st
   return build(to, `Feedback from ${from}`, page, { ne: [`${from} लेख्नुहुन्छ:`], en: [message], button: "Open the page" });
 }
 
+export function disputeMail(to: string, amount: string, reason: string, url: string): Mail {
+  return build(to, `Stripe dispute: ${amount}`, url, {
+    ne: ["एउटा भुक्तानीमाथि विवाद (dispute) खोलिएको छ।"],
+    en: [`A customer disputed a payment of ${amount} (reason: ${reason}). Answer it in the Stripe dashboard before the deadline, or the money is lost.`],
+    button: "Open the dispute",
+  });
+}
+
 export function postFailedMail(to: string, account: string, url: string, error: string): Mail {
   return build(to, `Your reel wasn't posted to ${account}`, url, {
     ne: [`तपाईंको रिल ${account} मा पोस्ट हुन सकेन।`, "कारण तल अंग्रेजीमा छ। फेरि प्रयास गर्न प्रोजेक्ट खोल्नुहोस्।"],

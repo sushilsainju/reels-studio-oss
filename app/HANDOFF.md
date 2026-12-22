@@ -27,10 +27,12 @@ Stripe checkout for Creator and Pro (monthly, yearly) and credit packs, at Stand
 To turn it on (test mode first):
 1. Make the Stripe account (separate from People Pets Places, as decided). Put its test secret key in `STRIPE_SECRET_KEY`.
 2. `npm run stripe:setup`: creates the products, the 12 prices and the two portal configurations.
-3. Webhook: in the dashboard, add an endpoint `<BETTER_AUTH_URL>/api/billing/webhook` with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Locally: `stripe listen --forward-to localhost:3000/api/billing/webhook` prints a secret to use.
+3. Webhook: in the dashboard, add an endpoint `<BETTER_AUTH_URL>/api/billing/webhook` with the events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`; put its signing secret in `STRIPE_WEBHOOK_SECRET`. Locally: `stripe listen --forward-to localhost:3000/api/billing/webhook` prints a secret to use.
 4. Buy Creator with card 4242 4242 4242 4242; cancel in Manage billing; buy a 10-credit pack. Check the plan and balance in `/admin`.
 5. Optional: a Radar rule to block South Asia prices paid with cards from elsewhere (Checkout can't restrict billing countries). Mismatches are logged as `[billing] … pays South Asia prices with a billing address in …`.
-6. Turn on Stripe Tax or decide on tax before going live; prices are set as tax-exclusive.
+6. Tax before going live: prices are tax-exclusive and the products carry tax code `txcd_10103000` (SaaS, personal use). Register where you must collect (Dashboard → Tax → Registrations; threshold monitoring shows where), then set `STRIPE_TAX=true`: checkout then adds tax and collects tax ids. Off by default.
+7. Refunds and disputes: refunding a credit pack (fully or partly) in the dashboard takes back that share of its credits, never more than the user has left. To refund a plan, cancel its subscription too; the subscription events end the plan. A dispute emails `ADMIN_EMAILS` a link to answer it in the dashboard. Subscriptions use flexible billing mode, the default on this API version.
+8. Dashboard settings before live: Smart Retries and "cancel the subscription after the last retry", the card updater, and Link. Leave Stripe's own receipt and failed-payment emails off; the app sends its own.
 
 ## Step 5: voices and costs (done 20 Dec, branch `step/5-voices`, stacked on step 4)
 
