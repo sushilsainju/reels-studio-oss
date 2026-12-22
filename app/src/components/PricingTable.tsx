@@ -12,8 +12,8 @@ import { ErrorNote } from "./AuthForm";
 
 type Props = { set: PriceSet; signedIn: boolean; usage: Usage | null; billingOn: boolean };
 
-const btn = "inline-flex min-h-11 w-full items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
-const primary = `${btn} bg-zinc-900 text-white hover:bg-zinc-700`;
+const btn = "inline-flex min-h-11 w-full items-center justify-center rounded-md px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+const primary = `${btn} bg-accent text-white shadow-[0_4px_12px_-6px_rgba(201,58,27,0.7)] hover:bg-accent-dark`;
 const secondary = `${btn} border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-50`;
 
 function features(id: PlanId, t: Dict["pricing"]): string[] {
@@ -89,11 +89,11 @@ export function PricingTable({ set, signedIn, usage, billingOn }: Props) {
           const highlight = id === "creator";
           return (
             <section key={id} aria-labelledby={`plan-${id}`}
-              className={`relative flex flex-col rounded-xl border bg-white p-6 ${highlight ? "border-accent shadow-[0_8px_30px_-12px_rgba(255,77,26,0.35)]" : "border-zinc-200"}`}>
-              {highlight && <span className="absolute -top-3 left-6 rounded-full bg-accent px-3 py-0.5 font-mono text-[11px] uppercase tracking-wider text-white">{t.recommended}</span>}
-              <h2 id={`plan-${id}`} className="font-mono text-xs uppercase tracking-widest text-zinc-500">{PLANS[id].name}</h2>
+              className={`relative flex flex-col rounded-xl border bg-white p-6 ${highlight ? "border-accent shadow-[0_8px_30px_-12px_rgba(201,58,27,0.35)]" : "border-zinc-200"}`}>
+              {highlight && <span className="absolute -top-3 left-6 eyebrow rounded-full bg-accent px-3 py-0.5 text-white">{t.recommended}</span>}
+              <h2 id={`plan-${id}`} className="font-head text-2xl font-semibold text-zinc-900">{PLANS[id].name}</h2>
               <p className="mt-3 flex items-baseline gap-1">
-                <span className="text-4xl font-semibold tabular-nums">{p ? usd(interval === "month" ? p.month : p.year) : "$0"}</span>
+                <span className="font-head text-5xl font-semibold tabular-nums">{p ? usd(interval === "month" ? p.month : p.year) : "$0"}</span>
                 <span className="text-sm text-zinc-600">{p ? (interval === "month" ? t.perMonth : t.perYear) : t.forever}</span>
               </p>
               <p className="mt-1 h-5 text-sm text-zinc-600">{p && interval === "year" ? fmt(t.yearMonthly, { price: usd(Math.round(p.year / 12)), save: usd(p.month * 12 - p.year) }) : p ? fmt(t.orYearly, { price: usd(p.year) }) : ""}</p>

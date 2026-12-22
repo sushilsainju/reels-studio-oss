@@ -33,8 +33,8 @@ export function BrandKits() {
     <main className="mx-auto max-w-2xl space-y-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{b.title}</h1>
-          <p className="text-sm text-zinc-600">{b.lead}</p>
+          <h1 className="text-3xl font-semibold sm:text-4xl">{b.title}</h1>
+          <p className="mt-2 text-[15px] text-zinc-600">{b.lead}</p>
         </div>
         {kits && max > 0 && <button onClick={add} disabled={kits.length >= max} className="min-h-10 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-40">{fmt(b.newKit, { n: kits.length, max })}</button>}
       </div>
@@ -108,7 +108,7 @@ function KitEditor({ kit, onChange }: { kit: Kit; onChange: () => void }) {
         </label>
         <fieldset className="space-y-3 rounded-lg border border-zinc-200 p-3">
           <legend className="px-1 text-xs font-medium text-zinc-600">{b.outro}</legend>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={k.outro.enabled} onChange={(e) => setOutro({ enabled: e.target.checked })} className="accent-[#ff4d1a]" /> {b.addOutro}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={k.outro.enabled} onChange={(e) => setOutro({ enabled: e.target.checked })} className="accent-accent" /> {b.addOutro}</label>
           {k.outro.enabled && (
             <>
               <label className="block text-xs font-medium text-zinc-600">{b.headline}<input value={k.outro.headline} onChange={(e) => setOutro({ headline: e.target.value })} maxLength={60} className={`dev ${field}`} /></label>

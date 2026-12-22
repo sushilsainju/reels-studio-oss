@@ -114,14 +114,14 @@ export function Editor({ email, project, styles, voices, voiceProviders, llmProv
   return (
     <>
       <Header email={email}>
-        <Link href="/projects" className="text-sm text-zinc-500 hover:text-zinc-800">{t.editor.top.back}</Link>
+        <Link href="/projects" className="whitespace-nowrap text-sm text-zinc-600 hover:text-zinc-900">{t.editor.top.back}</Link>
         <input
           className={`${inputCls} dev max-w-md border-transparent bg-transparent text-base font-semibold hover:border-zinc-300`}
           value={script.title}
           onChange={(e) => setScript({ ...script, title: e.target.value.slice(0, 160) })}
           aria-label={t.editor.top.titleLabel}
         />
-        <span className={`flex items-center gap-1 text-xs ${save === "error" ? "text-red-600" : "text-zinc-500"}`} title={saveError ?? undefined}>
+        <span role="status" className={`items-center gap-1 whitespace-nowrap text-xs ${save === "error" ? "flex text-red-600" : "hidden text-zinc-600 sm:flex"}`} title={saveError ?? undefined}>
           {save === "saving" && <Spinner />}{saveLabel}
         </span>
         {save === "error" && <Button size="sm" onClick={doSave}>{t.editor.top.retry}</Button>}

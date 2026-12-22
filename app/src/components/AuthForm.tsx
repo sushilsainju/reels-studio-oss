@@ -3,24 +3,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { BRAND_NAME } from "@/lib/brand";
 import { LangSwitch, useT } from "./i18n";
-import { Button, Field, inputCls } from "./ui";
+import { Button, Field, inputCls, Logo } from "./ui";
 
 /** Card layout shared by sign-in, sign-up and the email/password pages. */
 export function AuthShell({ title, onSubmit, children }: { title: ReactNode; onSubmit?: (e: React.FormEvent) => void; children: ReactNode }) {
   const inner = (
     <>
       <div>
-        <p className="font-mono text-xs tracking-widest text-accent">{BRAND_NAME.toUpperCase()}</p>
-        <h1 className="mt-1 text-2xl font-semibold">{title}</h1>
+        <Logo />
+        <h1 className="mt-6 text-3xl font-semibold">{title}</h1>
       </div>
       {children}
     </>
   );
-  const cls = "w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-sm";
+  const cls = "w-full max-w-md space-y-5 rounded-xl border border-zinc-200 bg-white p-8 shadow-paper sm:p-10";
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,var(--color-zinc-50),transparent_60%)] p-6">
       <LangSwitch className="fixed right-4 top-4" />
       {onSubmit ? <form onSubmit={onSubmit} className={cls}>{inner}</form> : <div className={cls}>{inner}</div>}
     </main>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BRAND_NAME } from "@/lib/brand";
+import { Logo } from "@/components/ui";
 
 // shortcut: placeholder until the product name and domain are decided; replace before launch.
 export const CONTACT_EMAIL = "contact@example.com";
@@ -10,7 +10,7 @@ export type LegalSection = { ne: { title: string; body: ReactNode }; en: { title
 export function LegalPage({ title, updated, sections }: { title: { ne: string; en: string }; updated: string; sections: LegalSection[] }) {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
-      <p className="font-mono text-xs tracking-widest text-accent"><Link href="/">{BRAND_NAME.toUpperCase()}</Link></p>
+      <Logo />
       <h1 className="mt-2 text-3xl font-semibold">{title.ne}</h1>
       <p className="mt-1 text-xl text-zinc-600">{title.en}</p>
       <p role="note" className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

@@ -72,7 +72,7 @@ export function VoicePanel({ voices, providers, value, language, onChange }: { v
       </div>
       <label className="mt-4 block text-xs text-zinc-600">
         {fmt(e.speed, { n: Math.round(value.rate * 100) })}
-        <input type="range" min={0.8} max={1.2} step={0.05} value={value.rate} onChange={(e) => onChange({ ...value, rate: Number(e.target.value) })} className="mt-1 w-full accent-[#ff4d1a]" />
+        <input type="range" min={0.8} max={1.2} step={0.05} value={value.rate} onChange={(e) => onChange({ ...value, rate: Number(e.target.value) })} className="mt-1 w-full accent-accent" />
       </label>
       {err && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{err}</p>}
     </Card>

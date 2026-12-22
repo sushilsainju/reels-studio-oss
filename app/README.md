@@ -44,6 +44,8 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 
 **Landing page.** `/` is the public home page in both languages. Its example reels are whatever `public/examples/<exampleId>-<ne|en>.mp4` holds, made with `npm run examples -- <ne|en> <provider> <voiceId>` from the first-run example scripts (never with Edge voices: these are marketing).
 
+**Look.** The interface uses the "Kagaz" theme: warm paper, ink text, one vermilion accent and deep indigo, with Fraunces and Tiro Devanagari Hindi for headings and Mukta for text, all self-hosted. The tokens are in `src/app/globals.css` (the Tailwind `zinc` scale is remapped to the paper tones), the shared pieces in `src/components/ui.tsx`.
+
 **Brand kits.** Creator gets 1 kit, Pro 5 (`/settings/brand`): a logo (PNG, JPEG or WebP), two colours, a heading font from a bundled list and an optional outro card. A project picks its kit in the Style panel; every template then uses the kit's colours and font, draws the logo, and the outro is joined after the reel.
 
 | Folder | What is in it |

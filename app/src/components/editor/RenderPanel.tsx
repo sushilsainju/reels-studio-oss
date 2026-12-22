@@ -39,7 +39,7 @@ export function RenderPanel({ projectId, title, settings, setSettings, style, re
       {!director && (
         <label className="mb-3 block text-xs text-zinc-600">
           {fmt(e.music, { n: Math.round(settings.music * 100) })}
-          <input type="range" min={0} max={1} step={0.05} value={settings.music} onChange={(e) => setSettings({ ...settings, music: Number(e.target.value) })} className="mt-1 w-full accent-[#ff4d1a]" />
+          <input type="range" min={0} max={1} step={0.05} value={settings.music} onChange={(e) => setSettings({ ...settings, music: Number(e.target.value) })} className="mt-1 w-full accent-accent" />
         </label>
       )}
       <Button variant="primary" className="w-full" disabled={busy || !style?.available} onClick={async () => {
@@ -112,7 +112,7 @@ function ShareToggle({ id, initial }: { id: string; initial: string | null }) {
   return (
     <div className="mt-2 rounded-md bg-zinc-50 p-2 text-xs">
       <label className="flex items-center gap-2 text-zinc-700" title={s.toggleHint}>
-        <input type="checkbox" checked={!!url} disabled={busy} onChange={(ev) => void set(ev.target.checked)} className="accent-[#ff4d1a]" />
+        <input type="checkbox" checked={!!url} disabled={busy} onChange={(ev) => void set(ev.target.checked)} className="accent-accent" />
         {s.toggle}
       </label>
       {url && (

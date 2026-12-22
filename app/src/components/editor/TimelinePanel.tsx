@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import { Button, Card, fmtTime, Spinner } from "../ui";
 import { type Script, type Voiced, type VoiceRef, voiceSig } from "./types";
 
-const COLORS = ["#ff4d1a", "#141414", "#5a5955", "#ff8a5c", "#3f3f46", "#a1a1aa"];
+const COLORS = ["#c93a1b", "#23306b", "#7a5c14", "#463f35", "#8e3553", "#2f6b55"]; // Kagaz inks: white text passes 4.5:1 on each
 
 /** The reel on a clock: one block per scene, from voiced lengths where known and estimates elsewhere. Plays the voice-over in order. */
 export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAll }: { script: Script; voice: VoiceRef; voiced: Record<string, Voiced>; voicing: Set<string>; error: string | null; onVoiceAll: () => void }) {
@@ -57,7 +57,7 @@ export function TimelinePanel({ script, voice, voiced, voicing, error, onVoiceAl
       title={e.title}
       actions={
         <>
-          <span className={`font-mono text-xs ${total > 90 ? "text-red-600" : "text-zinc-600"}`}>{fmtTime(total)}{allFresh ? "" : e.est}</span>
+          <span className={`text-sm tabular-nums ${total > 90 ? "text-red-600" : "text-zinc-600"}`}>{fmtTime(total)}{allFresh ? "" : e.est}</span>
           <Button size="sm" onClick={onVoiceAll} disabled={voicing.size > 0 || allFresh}>{voicing.size ? <><Spinner /> {e.voicing}</> : allFresh ? e.allVoiced : e.voiceAll}</Button>
           <Button size="sm" variant="primary" onClick={play} disabled={!playing && !blocks.some((b) => b.url)}>{playing ? e.stop : e.playAll}</Button>
         </>
