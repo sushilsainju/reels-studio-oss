@@ -1,21 +1,14 @@
 # Reels Studio
 
-A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or English.
-
-- **Script:** type it scene by scene, or generate it with Claude, OpenAI, Gemini or a local Ollama model. Every scene has narration, an on-screen heading, a highlight word, up to 4 labels and optional subtitle text.
-- **Timeline:** see each scene on the clock, voice scenes one by one or all at once, and play the whole voice-over.
-- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English) through Azure AI Speech, or the free Edge service when self-hosting; Kokoro (English, offline); premium Gemini TTS and OpenAI TTS (+1 credit a render, paid plans). Every voice has a sample button.
-- **Styles:** three built-in templates that render in 1–3 minutes (Paper Steps, Bold Captions, Diya Glow), and Director mode: Claude Code directs a custom film in any of the 100 Lemo-Opuscar styles (30–60 minutes).
-- **Output:** 9:16, 1:1 or 16:9 MP4 at 30 fps with music, loudness set to −14 LUFS, burned-in captions, an `.srt` file and a poster image.
-- **Accounts:** email and password sign-in; every user sees only their own reels.
+The web app and render worker. What it does and the quick start are in the [top-level README](../README.md); this file is the detailed guide.
 
 ## Run it on the Mac
 
-The app expects the Lemo-Opuscar library next to it (`../lemo-opuscar`, already set up by the Reels folder's `setup-mac.sh`), because the free voices run through its voice tools.
+The app expects the Lemo-Opuscar library next to it (`../lemo-opuscar`, set up by the top-level `setup-mac.sh`), because the free voices run through its voice tools.
 
 ```sh
-sh ~/Documents/Work/Stock/Reels/app/scripts/setup-mac.sh   # once: Postgres, packages, browser, database tables
-cd ~/Documents/Work/Stock/Reels/app && npm run dev:all      # web app + render worker
+sh scripts/setup-mac.sh   # once: Postgres, packages, browser, database tables
+npm run dev:all           # web app + render worker
 ```
 
 Open http://localhost:3000, create an account, and press **New reel**. To offer AI script writing, put one or more keys in `.env.local` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OLLAMA_BASE_URL=http://localhost:11434`) and restart.
