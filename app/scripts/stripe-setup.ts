@@ -10,10 +10,16 @@ if (!key) { console.error("Set STRIPE_SECRET_KEY."); process.exit(1); }
 const stripe = new Stripe(key);
 console.log(`Stripe ${key.startsWith("sk_live") ? "LIVE" : "test"} mode`);
 
+const TAX_CODE = "txcd_10103000"; // Software as a service (SaaS), personal use: what Stripe Tax uses when STRIPE_TAX=true
+
 async function product(id: string, name: string, description: string) {
   const found = await stripe.products.search({ query: `metadata['reels_product']:'${id}'` });
-  if (found.data[0]) return found.data[0].id;
-  const p = await stripe.products.create({ name, description, metadata: { reels_product: id } });
+  const f = found.data[0];
+  if (f) {
+    if (!f.tax_code) { await stripe.products.update(f.id, { tax_code: TAX_CODE }); console.log(`  tax code on ${name}`); }
+    return f.id;
+  }
+  const p = await stripe.products.create({ name, description, tax_code: TAX_CODE, metadata: { reels_product: id } });
   console.log(`  product ${name}`);
   return p.id;
 }

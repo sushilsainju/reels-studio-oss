@@ -24,12 +24,12 @@ export function FeedbackButton() {
 
   return (
     <>
-      <button className="rounded-md border border-zinc-300 px-2 py-1 text-xs text-zinc-700 hover:bg-white" onClick={() => ref.current?.showModal()}>
+      <button className="rounded-md px-2.5 py-1.5 text-sm text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900" onClick={() => ref.current?.showModal()}>
         {t.common.feedback}
       </button>
-      <dialog ref={ref} aria-labelledby="fb-title" className="w-[min(92vw,28rem)] rounded-xl border border-zinc-200 p-0 shadow-xl backdrop:bg-black/30">
+      <dialog ref={ref} aria-labelledby="fb-title" className="m-auto w-[min(92vw,28rem)] rounded-[10px] border border-zinc-200 bg-white p-0 shadow-paper backdrop:bg-zinc-950/40">
         <form onSubmit={send} className="space-y-3 p-5">
-          <h2 id="fb-title" className="font-semibold">{t.common.feedback}</h2>
+          <h2 id="fb-title" className="text-xl font-semibold">{t.common.feedback}</h2>
           <p className="text-sm text-zinc-600">{fb.prompt}</p>
           <textarea className={inputCls} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} required minLength={3} maxLength={4000} autoFocus aria-label={fb.label} />
           {state === "sent" && <p role="status" className="text-sm text-emerald-700">{fb.thanks}</p>}

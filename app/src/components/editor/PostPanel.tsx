@@ -85,9 +85,9 @@ export function PostButton({ renderId, title, onPosted }: { renderId: string; ti
                 <legend className="mb-1 text-xs font-medium text-zinc-600">{e.postTo}</legend>
                 {accounts.map((a) => (
                   <label key={a.id} className={`flex min-h-10 items-center gap-2 rounded-lg border border-zinc-200 px-3 text-sm ${a.status !== "ok" ? "opacity-50" : ""}`}>
-                    <input type="checkbox" disabled={a.status !== "ok"} checked={picked.includes(a.id)} onChange={(ev) => setPicked(ev.target.checked ? [...picked, a.id] : picked.filter((x) => x !== a.id))} className="accent-[#ff4d1a]" />
+                    <input type="checkbox" disabled={a.status !== "ok"} checked={picked.includes(a.id)} onChange={(ev) => setPicked(ev.target.checked ? [...picked, a.id] : picked.filter((x) => x !== a.id))} className="accent-accent" />
                     <span className="truncate">{a.name}</span>
-                    <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-zinc-500">{a.status === "ok" ? LABEL[a.provider] : e.reconnect}</span>
+                    <span className="ml-auto text-xs text-zinc-600">{a.status === "ok" ? LABEL[a.provider] : e.reconnect}</span>
                   </label>
                 ))}
               </fieldset>
@@ -108,9 +108,9 @@ export function PostButton({ renderId, title, onPosted }: { renderId: string; ti
               )}
               <fieldset className="flex flex-wrap items-center gap-3 text-sm">
                 <legend className="sr-only">{e.when}</legend>
-                <label className="flex items-center gap-1.5"><input type="radio" checked={when === "now"} onChange={() => setWhen("now")} className="accent-[#ff4d1a]" /> {e.now}</label>
+                <label className="flex items-center gap-1.5"><input type="radio" checked={when === "now"} onChange={() => setWhen("now")} className="accent-accent" /> {e.now}</label>
                 <label className={`flex items-center gap-1.5 ${features.schedule ? "" : "opacity-50"}`}>
-                  <input type="radio" disabled={!features.schedule} checked={when === "later"} onChange={() => setWhen("later")} className="accent-[#ff4d1a]" /> {e.later}
+                  <input type="radio" disabled={!features.schedule} checked={when === "later"} onChange={() => setWhen("later")} className="accent-accent" /> {e.later}
                   {!features.schedule && <span className="rounded bg-zinc-100 px-1.5 font-mono text-[10px] uppercase">Pro</span>}
                 </label>
                 {when === "later" && <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} required className="rounded-lg border border-zinc-300 p-1.5 text-sm" />}

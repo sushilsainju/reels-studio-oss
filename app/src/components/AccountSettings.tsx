@@ -30,7 +30,7 @@ export function AccountSettings({ email, hasPassword, usage, billing }: { email:
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">{a.title}</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{a.title}</h1>
       {billing === "subscribed" && <InfoNote>{a.subscribed}</InfoNote>}
       {billing === "topped-up" && <InfoNote>{a.toppedUp}</InfoNote>}
       <PlanCard usage={usage} />
@@ -77,25 +77,25 @@ function PlanCard({ usage: u }: { usage: Usage }) {
   return (
     <Card title={p.title}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-lg font-semibold">{u.plan.name}</p>
-        <p className="text-sm text-zinc-600">{fmt(p.renews, { date: renews })}</p>
+        <p className="font-head text-2xl font-semibold">{u.plan.name}</p>
+        <p className="text-sm text-zinc-600" suppressHydrationWarning>{fmt(p.renews, { date: renews })}</p>
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
         <div className="rounded-lg bg-zinc-50 p-3">
           <dt className="text-zinc-600">{p.creditsLeft}</dt>
-          <dd className={`text-2xl font-semibold tabular-nums ${u.balance <= 0 ? "text-red-700" : ""}`}>{u.balance}</dd>
+          <dd className={`font-head text-3xl font-semibold tabular-nums ${u.balance <= 0 ? "text-red-700" : ""}`}>{u.balance}</dd>
         </div>
         <div className="rounded-lg bg-zinc-50 p-3">
           <dt className="text-zinc-600">{p.aiScripts}</dt>
-          <dd className="text-2xl font-semibold tabular-nums">{u.aiScripts.max - u.aiScripts.used}<span className="text-sm font-normal text-zinc-500"> / {u.aiScripts.max}</span></dd>
+          <dd className="font-head text-3xl font-semibold tabular-nums">{u.aiScripts.max - u.aiScripts.used}<span className="text-sm font-normal text-zinc-500"> / {u.aiScripts.max}</span></dd>
         </div>
       </dl>
       <p className="mt-3 text-sm text-zinc-700">{fmt(p.perReel, { s: u.maxSeconds })}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <a href="/pricing" className="inline-flex min-h-10 items-center rounded-lg bg-zinc-900 px-3 text-sm font-medium text-white hover:bg-zinc-700">{u.plan.id === "free" ? p.upgrade : p.plans}</a>
+        <a href="/pricing" className="inline-flex min-h-10 items-center rounded-md bg-accent px-3.5 text-sm font-medium text-white shadow-[0_4px_12px_-6px_rgba(201,58,27,0.7)] hover:bg-accent-dark">{u.plan.id === "free" ? p.upgrade : p.plans}</a>
         {u.billing && <ManageBilling />}
       </div>
-      {u.cancelAtPeriodEnd && <p className="mt-3 text-sm text-amber-800">{fmt(p.canceled, { date: renews })}</p>}
+      {u.cancelAtPeriodEnd && <p className="mt-3 text-sm text-amber-800" suppressHydrationWarning>{fmt(p.canceled, { date: renews })}</p>}
       {u.suspended && <div className="mt-3"><ErrorNote>{p.suspended}</ErrorNote></div>}
     </Card>
   );

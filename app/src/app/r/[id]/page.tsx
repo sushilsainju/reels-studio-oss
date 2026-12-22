@@ -10,6 +10,7 @@ import { fmt } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { frameSize } from "@/lib/script";
 import { sharedRender, shareUrl } from "@/lib/share";
+import { Logo } from "@/components/ui";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -41,7 +42,7 @@ export default async function SharedReel({ params }: Props) {
   return (
     <main className="mx-auto flex min-h-screen max-w-5xl flex-col gap-6 px-4 py-6">
       <header className="flex items-center justify-between">
-        <Link href="/" className="font-mono text-xs font-medium uppercase tracking-widest text-accent">{BRAND_NAME}</Link>
+        <Logo />
         <LangSwitch />
       </header>
       <div className="grid items-start gap-8 md:grid-cols-[minmax(0,420px)_1fr]">

@@ -2,6 +2,8 @@ import type { Dict } from "../en";
 
 export const common: Dict["common"] = {
   account: "खाता",
+  reels: "मेरा रिल",
+  mainNav: "मुख्य",
   signOut: "साइन आउट",
   signIn: "साइन इन",
   signUp: "खाता खोल्नुहोस्",

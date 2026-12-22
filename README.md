@@ -1,58 +1,64 @@
-# Reels
+# Reels Studio
 
-Automated reels. We are in Phase 0: make one reel by hand with Lemo-Opuscar, to test the look and the Nepali voice before building the pipeline.
+A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or English. Write or generate a script, check it on a timeline, pick a voice and a style, and get a finished vertical video with music and captions, ready to post.
 
-Plan: [Reels automation plan](https://claude.ai/artifact/HqCZwQcs91B4tJc9Sk2o9u)
+- **Script:** type it scene by scene, or generate it with Claude, OpenAI, Gemini or a local Ollama model. Every scene has narration, an on-screen heading, a highlight word, up to 4 labels and optional subtitle text.
+- **Timeline:** see each scene on the clock, voice scenes one by one or all at once, and play the whole voice-over.
+- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English) through Azure AI Speech, Kokoro (English, offline), and premium Gemini TTS and OpenAI TTS. Every voice has a sample button.
+- **Styles:** ten canvas templates that render in 1–3 minutes, and Director mode, where Claude Code directs a custom film in any of the 100 Lemo-Opuscar styles (30–60 minutes).
+- **Output:** 9:16, 1:1 or 16:9 MP4 at 30 fps with an original music bed, loudness set to −14 LUFS, burned-in captions, an `.srt` file and a poster image.
+- **Brand kits:** your logo, colours, heading font and an outro card, applied to every template.
+- **Posting:** publish or schedule finished reels to Facebook Pages, Instagram and YouTube.
+- **Sharing:** a public page per reel with a "make one like this" button.
+- **Ready to run as a service:** accounts with email verification, Free / Creator / Pro plans with a credit ledger, Stripe billing with regional prices, an invite-only beta mode and an admin panel.
+- **Bilingual interface:** the whole app switches between Nepali and English.
+
+## Quick start (macOS)
+
+```sh
+git clone --recurse-submodules https://github.com/sushilsainju/reels-studio.git
+cd reels-studio
+sh setup-mac.sh              # once: Node, ffmpeg, uv and the Lemo-Opuscar voice tools (about 1 GB)
+sh app/scripts/setup-mac.sh  # once: Postgres, packages, headless browser, database tables
+cd app && npm run dev:all    # web app + render worker
+```
+
+Open http://localhost:3000, create an account and press **New reel**. To turn on AI script writing, put one or more keys in `app/.env.local` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OLLAMA_BASE_URL=http://localhost:11434`) and restart. `app/.env.example` lists every setting.
+
+To host it for other people (Docker Compose, S3 storage, more workers, Stripe, analytics), see [Hosting it for other people](app/README.md#hosting-it-for-other-people).
+
+## How it works
+
+```
+browser ── Next.js (pages + API routes) ── Postgres (users, projects, renders = the job queue)
+                                    │
+                                    └── storage (local disk or S3): videos, posters, subtitles, cached voice takes
+render worker ── claims queued renders
+   template mode: voice each scene → timeline → headless Chrome draws the template frame by frame
+                  → ffmpeg → music ducked under the voice → MP4 + SRT + poster
+   director mode: voice each scene → a brief → Claude Code with Lemo-Opuscar → the film
+```
+
+Stack: Next.js 16, React 19, TypeScript, Tailwind v4, Postgres with Drizzle, Better Auth, Stripe, headless Chrome and ffmpeg. The full guide (plans and credits, billing, posting, languages, adding templates, hosting) is in [app/README.md](app/README.md).
+
+## What's in this repository
 
 | Path | What it is |
 | --- | --- |
-| `lemo-opuscar/` | The Lemo-Opuscar style library (MIT), pinned at commit 439b98a from 26 Nov 2026. Only the `hardcore-info` demo source is checked out |
-| `CLAUDE.md` | Tells Claude Code how to use the library from this folder, in vertical format and in Nepali |
-| `setup-mac.sh`, `setup-mac.command` | One-time install of the tools and packages; the `.command` file runs it with a double-click |
-| `phase0/BRIEF.md` | The brief and Nepali narration for the first test reel |
-| `films/` | One folder per finished film |
+| `app/` | Reels Studio: the web app and the render worker |
+| `lemo-opuscar/` | The Lemo-Opuscar style library (MIT), a submodule pinned at commit 439b98a. The app uses it for the free voices and Director mode |
+| `films/` | Films made by hand with Lemo-Opuscar, one folder each |
+| `phase0/` | The brief for the first test film, which started the project |
+| `deploy/` | Keeps a self-hosted server on the latest Docker image |
+| `setup-mac.sh`, `setup-mac.command` | One-time install of system tools and library packages; the `.command` file runs it with a double-click |
+| `CLAUDE.md` | Tells Claude Code how to work in this repository |
 
-## Reels Studio (web app)
+## Making a film by hand
 
-`app/` is the web app built on this setup: write or generate scripts with Claude, OpenAI, Gemini or Ollama, edit scenes, check the timeline, pick a voice and a style, and render. Setup: `sh ~/Documents/Work/Stock/Reels/app/scripts/setup-mac.sh`, then `cd ~/Documents/Work/Stock/Reels/app && npm run dev:all`. Details in `app/README.md`.
-
-## 1. One-time setup (about 10 minutes)
-
-Double-click `setup-mac.command` in Finder (it opens Terminal and runs the setup), or run this in Terminal:
-
-```sh
-sh ~/Documents/Work/Stock/Reels/setup-mac.sh
-```
-
-It installs Node, ffmpeg and uv with Homebrew if they are missing, then the library's core and voice packages (about 1 GB). The last lines show the status; `core` and `voice` should both show ✓.
-
-## 2. Optional: a Gemini voice to compare
-
-1. Open Google AI Studio and choose Generate speech.
-2. Paste the nine narration lines from `phase0/BRIEF.md` and pick a calm voice.
-3. Download the WAV and save it as `phase0/inputs/voice.wav`.
-
-If that file exists, the reel uses it. If not, the reel uses Microsoft's Nepali neural voice through edge-tts, which the library already supports.
-
-## 3. Make the first reel
-
-```sh
-cd ~/Documents/Work/Stock/Reels
-claude
-```
-
-Switch the model to Opus 5.5 with `/model` (the library's styles are tuned for it), then send:
+Before the app existed, the first reel was made directly with Lemo-Opuscar and Claude Code, and you can still work that way. After `setup-mac.sh`, run `claude` in this folder, switch to Opus with `/model`, and send:
 
 ```
 Make the film in phase0/BRIEF.md with Lemo-Opuscar.
 ```
 
-Expect 30 to 60 minutes. The result lands in `films/pressure-cooker/`.
-
-## 4. Check it against the Phase 0 gate
-
-- Would you post this reel as it is?
-- Is the Nepali voice acceptable? Compare the two voices in `films/pressure-cooker/voice-samples/`.
-- What would you change in the look for a series?
-
-Then settle the open decisions in the plan and move to Phase 1.
+It takes 30–60 minutes and writes the film to `films/<name>/`. The Nepali narration goes through edge-tts, which is fine for your own experiments but not licensed for commercial use. To try a Gemini voice instead, generate the narration in Google AI Studio and save it as `phase0/inputs/voice.wav`; the film uses it when it exists.

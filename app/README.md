@@ -1,21 +1,14 @@
 # Reels Studio
 
-A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or English.
-
-- **Script:** type it scene by scene, or generate it with Claude, OpenAI, Gemini or a local Ollama model. Every scene has narration, an on-screen heading, a highlight word, up to 4 labels and optional subtitle text.
-- **Timeline:** see each scene on the clock, voice scenes one by one or all at once, and play the whole voice-over.
-- **Voices:** Microsoft neural voices (Nepali Sagar and Hemkala, Hindi, English) through Azure AI Speech, or the free Edge service when self-hosting; Kokoro (English, offline); premium Gemini TTS and OpenAI TTS (+1 credit a render, paid plans). Every voice has a sample button.
-- **Styles:** three built-in templates that render in 1–3 minutes (Paper Steps, Bold Captions, Diya Glow), and Director mode: Claude Code directs a custom film in any of the 100 Lemo-Opuscar styles (30–60 minutes).
-- **Output:** 9:16, 1:1 or 16:9 MP4 at 30 fps with music, loudness set to −14 LUFS, burned-in captions, an `.srt` file and a poster image.
-- **Accounts:** email and password sign-in; every user sees only their own reels.
+The web app and render worker. What it does and the quick start are in the [top-level README](../README.md); this file is the detailed guide.
 
 ## Run it on the Mac
 
-The app expects the Lemo-Opuscar library next to it (`../lemo-opuscar`, already set up by the Reels folder's `setup-mac.sh`), because the free voices run through its voice tools.
+The app expects the Lemo-Opuscar library next to it (`../lemo-opuscar`, set up by the top-level `setup-mac.sh`), because the free voices run through its voice tools.
 
 ```sh
-sh ~/Documents/Work/Stock/Reels/app/scripts/setup-mac.sh   # once: Postgres, packages, browser, database tables
-cd ~/Documents/Work/Stock/Reels/app && npm run dev:all      # web app + render worker
+sh scripts/setup-mac.sh   # once: Postgres, packages, browser, database tables
+npm run dev:all           # web app + render worker
 ```
 
 Open http://localhost:3000, create an account, and press **New reel**. To offer AI script writing, put one or more keys in `.env.local` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `OLLAMA_BASE_URL=http://localhost:11434`) and restart.
@@ -34,7 +27,7 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 
 **Plans and credits.** `src/lib/plans.ts` holds the plans (Free, Creator, Pro). A template reel costs 1 credit, taken when the render is queued and given back if it fails or is canceled. The balance is the sum of `credit_ledger`; plan credits arrive at the start of each monthly period and the unused ones expire at its end, while credits an admin adds never expire. A plan also sets the longest reel, the resolution (Free renders at 720p), AI scripts per month and renders at once. Admins (`ADMIN_EMAILS`) get Pro when they sign up and manage users at `/admin`, which also shows what each kind of job costs (estimates recorded per job in `job_cost`, prices in `src/lib/costs.ts`).
 
-**Billing.** Stripe, with prices in `src/lib/billing.ts`: Creator and Pro monthly or yearly, and credit packs, in a Standard and a cheaper South Asia set chosen from the visitor's country (the CDN's country header). `/pricing` shows them; checkout and the Stripe customer portal handle paying, switching and cancelling; the webhook (`/api/billing/webhook`) keeps each user's plan in step with Stripe and adds bought credits. Free renders end with a short "Made with Reels Studio" card. Without Stripe keys, payments are simply off.
+**Billing.** Stripe, with prices in `src/lib/billing.ts`: Creator and Pro monthly or yearly, and credit packs, in a Standard and a cheaper South Asia set chosen from the visitor's country (the CDN's country header). `/pricing` shows them; checkout and the Stripe customer portal handle paying, switching and cancelling; the webhook (`/api/billing/webhook`) keeps each user's plan in step with Stripe, adds bought credits, takes them back when a pack is refunded, and emails the admins about disputes. Stripe Tax stays off until `STRIPE_TAX=true`. Free renders end with a short "Made with Reels Studio" card. Without Stripe keys, payments are simply off.
 
 **Posting.** Creator and Pro connect Facebook Pages, Instagram business accounts (through one Meta login) and YouTube channels at `/settings/connections`, then post a finished reel from the editor: now, or scheduled up to 60 days ahead on Pro. The worker publishes due posts every 15 seconds (`social_post` is the queue), retries up to 3 times, never retries after an upload whose answer was lost (it could post twice), and emails the user when a post fails. Tokens are stored encrypted (`SOCIAL_ENCRYPTION_KEY`). Without the Meta or Google keys the Connect buttons say "not set up".
 
@@ -43,6 +36,8 @@ render worker (npm run worker) ── claims queued renders (FOR UPDATE SKIP LOC
 **Sharing.** A finished render can be shared from the editor: its public page `/r/<id>` plays the video and has a "make one like this" button that copies the script, style and voice into a new project (through sign-up for visitors). Turning sharing off makes the page and its video 404 again. Visitors can report a shared reel; the report goes to `ADMIN_EMAILS`.
 
 **Landing page.** `/` is the public home page in both languages. Its example reels are whatever `public/examples/<exampleId>-<ne|en>.mp4` holds, made with `npm run examples -- <ne|en> <provider> <voiceId>` from the first-run example scripts (never with Edge voices: these are marketing).
+
+**Look.** The interface uses the "Kagaz" theme: warm paper, ink text, one vermilion accent and deep indigo, with Fraunces and Tiro Devanagari Hindi for headings and Mukta for text, all self-hosted. The tokens are in `src/app/globals.css` (the Tailwind `zinc` scale is remapped to the paper tones), the shared pieces in `src/components/ui.tsx`.
 
 **Brand kits.** Creator gets 1 kit, Pro 5 (`/settings/brand`): a logo (PNG, JPEG or WebP), two colours, a heading font from a bundled list and an optional outro card. A project picks its kit in the Style panel; every template then uses the kit's colours and font, draws the logo, and the outro is joined after the reel.
 

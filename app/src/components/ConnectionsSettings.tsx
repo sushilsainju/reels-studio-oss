@@ -28,7 +28,7 @@ export function ConnectionsSettings({ accounts, canPost, meta, youtube, connecte
 
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">{c.title}</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{c.title}</h1>
       {connected && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{connected === "1" ? c.connectedOne : fmt(c.connectedMany, { n: connected })}</p>}
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {!canPost && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{c.needsPlan} <a href="/pricing" className="font-medium underline">{t.common.seePlans}</a></p>}
@@ -47,7 +47,7 @@ export function ConnectionsSettings({ accounts, canPost, meta, youtube, connecte
             <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">{a.name}</p>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">{LABEL[a.provider]}{a.status === "reauth" && <span className="ml-2 text-red-700">· {c.reauth}</span>}</p>
+                <p className="text-xs text-zinc-600">{LABEL[a.provider]}{a.status === "reauth" && <span className="ml-2 text-red-700">· {c.reauth}</span>}</p>
               </div>
               <button onClick={() => remove(a.id)} disabled={busy === a.id} className="min-h-9 rounded-md border border-zinc-300 px-3 text-sm text-zinc-700 hover:bg-zinc-50 disabled:opacity-50">
                 {busy === a.id ? "…" : c.disconnect}

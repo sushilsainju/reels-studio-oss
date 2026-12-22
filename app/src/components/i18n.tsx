@@ -29,10 +29,10 @@ export function LangSwitch({ className = "" }: { className?: string }) {
   };
   const btn = (l: Locale, label: string) => (
     <button type="button" onClick={() => set(l)} aria-pressed={locale === l} lang={l}
-      className={`rounded-md px-2 py-1 ${locale === l ? "bg-zinc-900 text-white" : "text-zinc-600 hover:text-zinc-900"}`}>{label}</button>
+      className={`rounded-full px-2.5 py-0.5 transition-colors ${locale === l ? "bg-zinc-900 text-white" : "text-zinc-600 hover:text-zinc-900"}`}>{label}</button>
   );
   return (
-    <div role="group" aria-label="Language / भाषा" className={`inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 text-xs ${pending ? "opacity-60" : ""} ${className}`}>
+    <div role="group" aria-label="Language / भाषा" className={`inline-flex rounded-full border border-zinc-200 bg-white p-0.5 text-[13px] ${pending ? "opacity-60" : ""} ${className}`}>
       {btn("ne", "नेपाली")}{btn("en", "English")}
     </div>
   );

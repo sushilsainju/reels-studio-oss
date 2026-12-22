@@ -181,6 +181,8 @@ export type Usage = {
   maxSeconds: number;
   /** Has a Stripe customer, so the billing portal can open. */
   billing: boolean;
+  /** The plan is paid through a Stripe subscription (not given by an admin or the beta), so the portal can change it. */
+  subscribed: boolean;
   cancelAtPeriodEnd: boolean;
   priceSet: string | null;
 };
@@ -197,6 +199,7 @@ export function usageFor(userId: string): Promise<Usage> {
       aiScripts: { used: u?.count ?? 0, max: plan.aiScripts },
       maxSeconds: plan.maxSeconds,
       billing: !!sub.providerCustomerId,
+      subscribed: !!sub.providerSubscriptionId,
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
       priceSet: sub.priceSet,
     };

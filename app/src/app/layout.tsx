@@ -1,7 +1,11 @@
-import "@fontsource/ibm-plex-sans/400.css";
-import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/noto-sans-devanagari/400.css";
-import "@fontsource/noto-sans-devanagari/600.css";
+import "@fontsource/mukta/400.css";
+import "@fontsource/mukta/500.css";
+import "@fontsource/mukta/600.css";
+import "@fontsource/mukta/700.css";
+import "@fontsource/fraunces/500.css";
+import "@fontsource/fraunces/600.css";
+import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
+import "@fontsource/jetbrains-mono/500.css";
 import "./globals.css";
 import type { Metadata } from "next";
 import { LangProvider } from "@/components/i18n";

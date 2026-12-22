@@ -43,6 +43,7 @@ export const POST = handle(async (req: Request) => {
     metadata,
     ...(body.kind === "plan" ? { subscription_data: { metadata }, allow_promotion_codes: true } : { payment_intent_data: { metadata } }),
     billing_address_collection: "required",
+    ...(env.stripe.tax ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true } } : {}),
     customer_update: { address: "auto", name: "auto" },
     success_url: `${env.appUrl}/settings/account?billing=${body.kind === "plan" ? "subscribed" : "topped-up"}`,
     cancel_url: `${env.appUrl}/pricing`,

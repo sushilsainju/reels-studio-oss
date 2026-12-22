@@ -12,6 +12,7 @@ import { EXAMPLES } from "@/lib/examples";
 import { currentUser } from "@/lib/http";
 import { fmt, type Locale } from "@/lib/i18n";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { Logo } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -36,14 +37,14 @@ export default async function Home() {
   const reels = await exampleReels(locale);
   const set = priceSetForCountry(countryFrom(await headers()));
   const cta = (cls = "") => (
-    <Link href="/signup" className={`inline-flex items-center justify-center rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white shadow-[0_8px_24px_-8px_rgba(255,77,26,0.7)] transition hover:-translate-y-0.5 hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${cls}`}>{l.cta}</Link>
+    <Link href="/signup" className={`inline-flex items-center justify-center rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white shadow-[0_8px_24px_-8px_rgba(201,58,27,0.7)] transition hover:-translate-y-0.5 hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${cls}`}>{l.cta}</Link>
   );
 
   return (
     <div className="overflow-x-clip">
-      <header className="sticky top-0 z-20 border-b border-zinc-200/70 bg-[#f6f5f0]/85 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-zinc-200/70 bg-paper/85 backdrop-blur">
         <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-3 sm:px-6">
-          <Link href="/" className="font-mono text-xs font-medium uppercase tracking-widest text-accent">{BRAND_NAME}</Link>
+          <Logo />
           <div className="hidden gap-5 text-sm text-zinc-600 md:flex">
             <a href="#examples" className="hover:text-zinc-900">{l.nav.examples}</a>
             <a href="#how" className="hover:text-zinc-900">{l.nav.how}</a>
@@ -62,7 +63,7 @@ export default async function Home() {
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 md:grid-cols-[1.1fr_1fr] md:pt-20">
           <div>
             {/* Letter-spacing breaks Devanagari conjuncts: the mono label style is for Latin only. */}
-            <p className={locale === "ne" ? "text-sm font-medium text-zinc-500" : "font-mono text-xs uppercase tracking-widest text-zinc-500"}>{l.eyebrow}</p>
+            <p className="eyebrow text-accent">{l.eyebrow}</p>
             <h1 className="mt-4 text-[clamp(2.6rem,6vw,4.6rem)] font-semibold leading-[1.05] tracking-tight">
               {l.title}<br /><span className="text-accent">{l.titleAccent}</span>
             </h1>
@@ -170,7 +171,7 @@ export default async function Home() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center gap-5 px-4 py-8 text-sm text-zinc-500 sm:px-6">
-        <span className="font-mono text-xs uppercase tracking-widest">{BRAND_NAME}</span>
+        <Logo />
         <Link href="/privacy" className="hover:text-zinc-800">{l.footerPrivacy}</Link>
         <Link href="/terms" className="hover:text-zinc-800">{l.footerTerms}</Link>
         <Link href="/pricing" className="hover:text-zinc-800">{t.common.pricing}</Link>

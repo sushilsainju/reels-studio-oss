@@ -1,6 +1,8 @@
 /** Words used across the app: header, buttons, states. */
 export const common = {
   account: "Account",
+  reels: "My reels",
+  mainNav: "Main",
   signOut: "Sign out",
   signIn: "Sign in",
   signUp: "Create an account",

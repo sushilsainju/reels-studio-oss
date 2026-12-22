@@ -1,12 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { parsePlanLookupKey, SOUTH_ASIA, TOP_UPS, usd, type TopUpPack } from "./billing";
-import { changePlan, ensurePeriod, type Tx } from "./credits";
+import { balance, changePlan, ensurePeriod, type Tx } from "./credits";
 import { db } from "./db";
 import { env } from "./env";
 import { billingEvent, creditLedger, subscription, user } from "./db/schema";
 import type { Mail } from "./mail";
-import { paymentFailedMail, receiptMail } from "./mail-templates";
+import { disputeMail, paymentFailedMail, receiptMail } from "./mail-templates";
 import type { PlanId } from "./plans";
 import { stripe } from "./stripe";
 
@@ -79,6 +79,34 @@ async function receiptUrl(session: Stripe.Checkout.Session): Promise<string> {
   return `${env.appUrl}/settings/account`;
 }
 
+/**
+ * A refunded top-up takes back its credits in proportion to the amount refunded, never more than the user has left.
+ * Partial refunds arrive as separate events with a growing amount_refunded, so take only what earlier ones didn't.
+ * Subscription refunds change nothing here: cancel the subscription in Stripe and its events end the plan.
+ */
+async function refundTopUp(tx: Tx, charge: Stripe.Charge) {
+  const pi = idOf(charge.payment_intent);
+  if (!pi || !charge.amount_refunded || !charge.amount) return;
+  const { userId, kind, pack: p } = (await stripe().paymentIntents.retrieve(pi)).metadata ?? {};
+  const pack = TOP_UPS[p as TopUpPack];
+  if (kind !== "topup" || !userId || !pack) return;
+  const [exists] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId));
+  if (!exists) return;
+  const note = `refund ${charge.id}`;
+  const [prev] = await tx.select({ taken: sql<number>`coalesce(-sum(${creditLedger.delta}), 0)::int` }).from(creditLedger)
+    .where(and(eq(creditLedger.userId, userId), eq(creditLedger.note, note)));
+  const sub = await ensurePeriod(tx, userId);
+  const due = Math.floor((pack.credits * Math.min(charge.amount_refunded, charge.amount)) / charge.amount) - (prev?.taken ?? 0);
+  const take = Math.min(due, await balance(tx, userId));
+  if (take > 0) await tx.insert(creditLedger).values({ userId, delta: -take, reason: "top-up-refund", periodStart: sub.periodStart, note });
+}
+
+/** Disputes need a human answer in the Stripe dashboard before the deadline: tell the admins. */
+function disputeAlert(d: Stripe.Dispute, livemode: boolean, mails: Mail[]) {
+  const url = `https://dashboard.stripe.com/${livemode ? "" : "test/"}disputes/${d.id}`;
+  for (const to of env.adminEmails) mails.push(disputeMail(to, usd(d.amount), d.reason, url));
+}
+
 async function invoiceMail(tx: Tx, invoice: Stripe.Invoice, failed: boolean, mails: Mail[]) {
   const userId = await userByCustomer(tx, idOf(invoice.customer));
   if (!userId || !invoice.hosted_invoice_url) return;
@@ -123,6 +151,12 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<{ result: 
         break;
       case "invoice.payment_failed":
         await invoiceMail(tx, event.data.object, true, mails);
+        break;
+      case "charge.refunded":
+        await refundTopUp(tx, event.data.object);
+        break;
+      case "charge.dispute.created":
+        disputeAlert(event.data.object, event.livemode, mails);
         break;
     }
     return "done" as const;

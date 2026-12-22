@@ -24,9 +24,10 @@ export function CreditCount() {
   const out = u.balance <= 0;
   return (
     <Link href={out ? "/pricing" : "/settings/account"} onClick={() => { if (out) trackClient("upgrade_click", { from: "credit_count" }); }} title={fmt(t.auth.creditCount.planTitle, { plan: u.plan.name, date: day(u.renewsAt, locale) })}
-      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs tabular-nums ${out ? "bg-red-50 text-red-700" : "bg-zinc-100 text-zinc-700"} hover:underline`}>
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[13px] font-medium tabular-nums transition-colors ${out ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100" : "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-300"}`}>
+      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${out ? "bg-red-600" : "bg-accent"}`} />
       {u.balance === 1 ? t.common.credit1 : fmt(t.common.credits, { n: u.balance })}{out && <span className="font-medium"> · {t.auth.creditCount.getMore}</span>}
-      <span className="hidden text-zinc-500 md:inline"> · {fmt(t.common.renews, { date: day(u.renewsAt, locale) })}</span>
+      <span className="hidden font-normal text-zinc-600 xl:inline"> · {fmt(t.common.renews, { date: day(u.renewsAt, locale) })}</span>
     </Link>
   );
 }

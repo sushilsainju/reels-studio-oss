@@ -1,10 +1,54 @@
 @import "tailwindcss";
 
+/*
+ * Kagaz: warm paper, ink, one vermilion accent, deep indigo for links.
+ * The zinc scale is remapped to warm paper-to-ink tones and "white" is the card paper, so every
+ * existing zinc/white class follows the theme. Text shades from zinc-500 up pass 4.5:1 on the page background.
+ */
 @theme {
-  --color-accent: #ff4d1a;
-  --color-accent-dark: #d93a0b;
-  --font-sans: "IBM Plex Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --color-zinc-50: #faf6ee;
+  --color-zinc-100: #f1ebdf;
+  --color-zinc-200: #e2d8c8;
+  --color-zinc-300: #cfc3af;
+  --color-zinc-400: #a3968a;
+  --color-zinc-500: #6f6658;
+  --color-zinc-600: #5c5448;
+  --color-zinc-700: #463f35;
+  --color-zinc-800: #302b24;
+  --color-zinc-900: #1c1915;
+  --color-zinc-950: #100e0b;
+  --color-white: #fffdf8;
+
+  --color-paper: #f4efe6;
+  --color-ink: #1c1915;
+  --color-accent: #c93a1b;
+  --color-accent-dark: #a82e13;
+  --color-accent-soft: #f7e1d8;
+  --color-indigo: #23306b;
+
+  --font-sans: "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --font-head: "Fraunces", "Tiro Devanagari Hindi", "Mukta", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --shadow-paper: 0 1px 2px rgb(60 40 10 / 0.06), 0 12px 28px -18px rgb(60 40 10 / 0.28);
 }
 
-html, body { background: #f6f5f0; color: #18181b; }
-.dev { font-family: "Noto Sans Devanagari", "IBM Plex Sans", sans-serif; }
+@layer base {
+  html, body { background: var(--color-paper); color: var(--color-ink); }
+  body { font-size: 1rem; line-height: 1.55; }
+  /* Tiro Devanagari has one weight: never fake a bold for it. */
+  h1, h2, h3, .font-head { font-family: var(--font-head); font-synthesis-weight: none; letter-spacing: -0.01em; }
+  a { text-underline-offset: 3px; }
+  ::selection { background: var(--color-accent-soft); }
+  :focus-visible { outline-color: var(--color-accent); }
+}
+
+.dev { font-family: "Mukta", sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* Small section labels: mono caps for Latin; plain Mukta for Devanagari, which must never be letter-spaced. */
+.eyebrow { font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+:lang(ne) .eyebrow { font-family: var(--font-sans); font-size: 14px; letter-spacing: 0; text-transform: none; }

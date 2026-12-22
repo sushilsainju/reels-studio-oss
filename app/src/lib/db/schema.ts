@@ -124,7 +124,7 @@ export const subscription = pgTable("subscription", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export type LedgerReason = "grant" | "upgrade" | "spend" | "refund" | "expire" | "top-up" | "admin";
+export type LedgerReason = "grant" | "upgrade" | "spend" | "refund" | "expire" | "top-up" | "top-up-refund" | "admin";
 
 /** Every credit movement. A user's balance is the sum of delta. */
 export const creditLedger = pgTable(

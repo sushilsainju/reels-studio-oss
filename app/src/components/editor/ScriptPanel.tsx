@@ -62,7 +62,7 @@ export function ScriptPanel({ projectId, script, setScript, voice, voiced, voici
             <li key={s.id} className="rounded-lg border border-zinc-200 bg-zinc-50/60 p-3">
               <div className="mb-2 flex items-center gap-2">
                 <span className="font-mono text-xs font-medium text-accent">{String(i + 1).padStart(2, "0")}</span>
-                <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${fresh ? "bg-zinc-900 text-white" : "bg-zinc-200 text-zinc-600"}`} title={fresh ? e.voicedLength : e.estLength}>
+                <span className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${fresh ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-600"}`} title={fresh ? e.voicedLength : e.estLength}>
                   {secs ? fmt(e.seconds, { n: secs.toFixed(1) }) : "—"}{fresh ? "" : e.est}
                 </span>
                 <div className="ml-auto flex items-center gap-1">
@@ -158,7 +158,7 @@ function Generator({ projectId, script, providers, styleHint, onScript }: { proj
           <select className={inputCls} value={language} onChange={(e) => setLanguage(e.target.value)}>{LANGUAGES.map((l) => <option key={l.code} value={l.code}>{t.editor.langs[l.code]}</option>)}</select>
         </Field>
         <Field label={fmt(g.length, { n: seconds })}>
-          <input type="range" min={15} max={90} step={5} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-[#ff4d1a]" />
+          <input type="range" min={15} max={90} step={5} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="w-full accent-accent" />
         </Field>
         <Field label={g.tone}><input className={inputCls} value={tone} onChange={(e) => setTone(e.target.value)} placeholder={g.tonePlaceholder} /></Field>
       </div>
