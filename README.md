@@ -62,3 +62,7 @@ Make the film in phase0/BRIEF.md with Lemo-Opuscar.
 ```
 
 It takes 30–60 minutes and writes the film to `films/<name>/`. The Nepali narration goes through edge-tts, which is fine for your own experiments but not licensed for commercial use. To try a Gemini voice instead, generate the narration in Google AI Studio and save it as `phase0/inputs/voice.wav`; the film uses it when it exists.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Bundled third-party parts keep their own licences: the Lemo-Opuscar submodule (MIT), the fonts (SIL Open Font License), and the music samples credited in each film's `CREDITS`.
