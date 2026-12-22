@@ -2,7 +2,7 @@
 
 > Status: DONE (20 Dec). Branch: `step/5-voices`, stacked on `step/4-billing`.
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** step 3 (credits), step 4 (plans in use).
+**Spec:** the SaaS plan (not in this repository). **Depends on:** step 3 (credits), step 4 (plans in use).
 
 **Goal:** All hosted voices are commercially licensed, premium voices are a paid extra, and every job records what it cost.
 

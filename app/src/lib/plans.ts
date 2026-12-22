@@ -1,4 +1,4 @@
-/** The plans, as in the plans table of docs/saas-plan.md. Credits are per period (one month). */
+/** The plans. Credits are per period (one month). */
 export type PlanId = "free" | "creator" | "pro";
 
 export type Plan = {

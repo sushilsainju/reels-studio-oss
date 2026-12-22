@@ -2,7 +2,7 @@
 
 > Status: IN PROGRESS (started 21 Dec). Branch: `step/8-launch` (from `main` after step 7).
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** steps 2–7. Hosting (step 1) comes after this step.
+**Spec:** the SaaS plan (not in this repository). **Depends on:** steps 2–7. Hosting (step 1) comes after this step.
 
 **Goal:** Anyone can find, understand, try and pay for the product.
 

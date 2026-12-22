@@ -2,7 +2,7 @@
 
 > Outline. Status: NOT STARTED. Branch: `step/9-payments-captions-series`. Expand into a full task-by-task plan (superpowers:writing-plans) when the step starts.
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** step 8; a Nepali business entity for Khalti/eSewa
+**Spec:** the SaaS plan (not in this repository). **Depends on:** step 8; a Nepali business entity for Khalti/eSewa
 
 **Goal:** Nepali users pay in rupees, captions match the voice exactly, and users make whole series at once.
 

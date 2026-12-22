@@ -2,7 +2,7 @@
 
 > Outline. Status: ON HOLD. Branch: `step/1-aws-hosting`. Expand into a full task-by-task plan (superpowers:writing-plans) when the step starts.
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** nothing
+**Spec:** the SaaS plan (not in this repository). **Depends on:** nothing
 
 **Goal:** Run the app for real users on AWS within the under-$50/month budget.
 

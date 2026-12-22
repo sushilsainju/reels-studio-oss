@@ -110,4 +110,4 @@ To turn on YouTube:
 
 Director mode's Claude Code child gets only an allowlisted environment; 500 responses and `/api/health` no longer return internal error text; security headers (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy) on every response; public IP rate limits read the proxy-appended X-Forwarded-For hop (`TRUSTED_PROXY_HOPS`); Better Auth's sign-in, sign-up, reset and verification limits live in Postgres (`auth_rate_limit`) with stricter rules; production refuses to start without `DATABASE_URL`, `BETTER_AUTH_URL` and a 32+ character `BETTER_AUTH_SECRET`; the frame browser can't load anything outside the templates.
 
-Before deploying: run `npm run db:push` (new `auth_rate_limit` table) and set `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` for the load balancers. Still to decide before making the repo public: the commit author email, the Edge-voice WAVs in `films/pressure-cooker/`, a LICENSE and `docs/saas-plan.md`.
+Before deploying: run `npm run db:push` (new `auth_rate_limit` table) and set `TRUSTED_PROXY_HOPS` / `TRUSTED_PROXIES` for the load balancers.

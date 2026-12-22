@@ -2,7 +2,7 @@
 
 > Outline. Status: NOT STARTED. Branch: `step/10-niche-features`. Expand into a full task-by-task plan (superpowers:writing-plans) when the step starts.
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** step 8
+**Spec:** the SaaS plan (not in this repository). **Depends on:** step 8
 
 **Goal:** Features no general AI video tool has, for the Nepali market.
 

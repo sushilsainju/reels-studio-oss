@@ -16,8 +16,8 @@ A web app for making short narrated videos (reels, shorts) in Nepali, Hindi or E
 ## Quick start (macOS)
 
 ```sh
-git clone --recurse-submodules https://github.com/sushilsainju/reels-studio.git
-cd reels-studio
+git clone --recurse-submodules https://github.com/sushilsainju/reels-studio-oss.git
+cd reels-studio-oss
 sh setup-mac.sh              # once: Node, ffmpeg, uv and the Lemo-Opuscar voice tools (about 1 GB)
 sh app/scripts/setup-mac.sh  # once: Postgres, packages, headless browser, database tables
 cd app && npm run dev:all    # web app + render worker

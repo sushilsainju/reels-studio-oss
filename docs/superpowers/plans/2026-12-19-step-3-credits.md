@@ -2,7 +2,7 @@
 
 > Status: DONE (20 Dec). Branch: `step/3-credits` (stacked on `step/2-accounts`, PR #1).
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** step 2
+**Spec:** the SaaS plan (not in this repository). **Depends on:** step 2
 
 **Goal:** Every render and AI script is counted against a plan, stored in Postgres, and refunded when it fails.
 

@@ -2,7 +2,7 @@
 
 > Status: IN PROGRESS. Branch: `step/7-posting-brand-templates` (from `main` after steps 2–6 merged).
 
-**Spec:** `docs/saas-plan.md`. **Done when:** a Creator user posts a reel to a Facebook Page and Instagram from the app, and a Pro user schedules one for tomorrow.
+**Spec:** the SaaS plan (not in this repository). **Done when:** a Creator user posts a reel to a Facebook Page and Instagram from the app, and a Pro user schedules one for tomorrow.
 
 ## Decisions (21 Dec)
 

@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16, Better Auth 1.7, Drizzle + Postgres, `@aws-sdk/client-sesv2` (new), Vitest (new, dev only).
 
-**Spec:** `docs/saas-plan.md` (Phase 1, item 2; decisions table). Branch: `step/2-accounts`.
+**Spec:** the SaaS plan (not in this repository) (Phase 1, item 2; decisions table). Branch: `step/2-accounts`.
 
 ## Global Constraints
 

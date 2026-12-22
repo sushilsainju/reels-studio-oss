@@ -2,7 +2,7 @@
 
 > Status: DONE (20 Dec). Branch: `step/4-billing` (stacked on `step/3-credits`, PR #2).
 
-**Spec:** `docs/saas-plan.md`. **Depends on:** step 3
+**Spec:** the SaaS plan (not in this repository). **Depends on:** step 3
 
 **Goal:** Users upgrade, downgrade and cancel with a card, at regional prices, and the plan they pay for is what the app enforces.
 

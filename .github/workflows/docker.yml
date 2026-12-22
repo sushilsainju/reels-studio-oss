@@ -2,10 +2,8 @@
 # ghcr.io/<owner>/reels-studio, so servers pull it instead of compiling it themselves.
 name: Docker image
 
+# Public copy: runs only when started by hand. The private repository publishes the image the servers pull.
 on:
-  push:
-    branches: [main]
-    paths: ["app/**", ".github/workflows/docker.yml"]
   workflow_dispatch:
 
 concurrency:
