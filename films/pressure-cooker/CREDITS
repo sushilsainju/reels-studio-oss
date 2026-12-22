@@ -4,6 +4,7 @@ Voice
 - Narration (Nepali): Microsoft neural voice ne-NP-SagarNeural, rate -5%, through edge-tts (https://github.com/rany2/edge-tts, LGPL-3.0)
   by core/tts/tts_zh.py. An online service: check Microsoft's terms before using the voice commercially.
 - Voice samples (voice-samples/): ne-NP-HemkalaNeural, same service, same settings.
+- The voice recordings are not in the repository (Microsoft's terms don't allow redistributing them): build.sh makes voice/ again when it is missing.
 - Voice check: faster-whisper "small" model (MIT), core/tts/asr_check.py, scored by voice_check.py.
 
 Fonts (SIL Open Font License 1.1; licence texts in fonts/)

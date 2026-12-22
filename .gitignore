@@ -1,5 +1,27 @@
 .DS_Store
 **/.cache/
-# Rendered output: rebuilt by each film's build.sh
+# Generated media: each film's build.sh makes it again. Voice takes made with Edge TTS
+# are not licensed for redistribution, so no audio or video from films/ or phase0/inputs/ is committed.
 films/*/out/
-films/*/*.mp4
+films/**/*.wav
+phase0/inputs/**/*.wav
+films/**/*.mp3
+phase0/inputs/**/*.mp3
+films/**/*.m4a
+phase0/inputs/**/*.m4a
+films/**/*.aac
+phase0/inputs/**/*.aac
+films/**/*.flac
+phase0/inputs/**/*.flac
+films/**/*.ogg
+phase0/inputs/**/*.ogg
+films/**/*.mp4
+phase0/inputs/**/*.mp4
+films/**/*.mov
+phase0/inputs/**/*.mov
+films/**/*.webm
+phase0/inputs/**/*.webm
+films/**/*.mkv
+phase0/inputs/**/*.mkv
+# Browser-automation screenshots and logs
+.playwright-mcp/
