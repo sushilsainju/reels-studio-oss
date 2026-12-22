@@ -7,3 +7,4 @@ templates/_fonts/
 next-env.d.ts
 *.tsbuildinfo
 .DS_Store
+.impeccable/hook.cache.json

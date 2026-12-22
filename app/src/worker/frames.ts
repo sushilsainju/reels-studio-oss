@@ -32,10 +32,12 @@ export async function renderFrames(job: FrameJob) {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    // Templates are self-contained: nothing outside our origin may load (data: URLs are not routed).
+    await page.route((url) => url.origin !== ORIGIN, (route) => route.abort("blockedbyclient"));
     await page.route(`${ORIGIN}/**`, async (route) => {
       const rel = decodeURIComponent(new URL(route.request().url()).pathname).replace(/^\/+/, "");
       const file = path.join(env.templatesDir, rel);
-      if (!file.startsWith(env.templatesDir)) return route.fulfill({ status: 403 });
+      if (!file.startsWith(env.templatesDir + path.sep)) return route.fulfill({ status: 403 });
       try {
         await route.fulfill({ status: 200, body: await readFile(file), headers: { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" } });
       } catch {

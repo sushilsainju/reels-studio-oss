@@ -17,7 +17,7 @@ Read `lemo-opuscar/AGENTS.md` first and follow it and the guides it links (DIREC
 - `LIB` is the absolute path of `lemo-opuscar/` in this folder. Run library tools from `LIB` with the project's absolute path, e.g. `cd "$LIB" && node core/render/still.mjs "<project>" 1.5 3`.
 - The project folder is `films/<name>/` in this folder. Wherever the guides say `films/<name>/`, use that.
 - In pages, reach library files with absolute URLs (`/core/lib.js`, `/node_modules/three/...`); the project is served at `/@film/`.
-- In scripts and `build.sh`, put `LIB=<absolute path>` at the top; never `../..`.
+- In scripts and `build.sh`, set `LIB` at the top to an absolute path worked out from the script's own location, e.g. `LIB=$(cd "$(dirname "$0")/../../lemo-opuscar" && pwd)`. Never hardcode a machine path (`/Users/...`) and never pass a relative `../..` path to library tools.
 - The `hardcore-info` demo source is already checked out. Read it only after `TREATMENT.md` exists. Other demos: `sh "$LIB/plugin/skills/lemo-opuscar/scripts/setup.sh" demo <slug>` with `LEMO_OPUSCAR_HOME="$LIB"`.
 - Always run `setup.sh` with `LEMO_OPUSCAR_HOME="$LIB"` so it uses this pinned copy, not `~/lemo-opuscar`.
 - Don't install system software. If Node, ffmpeg or Python is missing, say so and point me to `setup-mac.sh`.

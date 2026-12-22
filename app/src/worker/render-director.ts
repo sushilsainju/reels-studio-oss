@@ -9,6 +9,8 @@ import { run } from "../lib/media";
 import { languageName, SIZES } from "../lib/script";
 import { voiceLines } from "../lib/tts";
 import { findVoice } from "../lib/voices";
+
+const pick = (src: NodeJS.ProcessEnv, keys: string[]) => Object.fromEntries(keys.filter((k) => src[k] !== undefined).map((k) => [k, src[k]])) as NodeJS.ProcessEnv;
 import type { JobControl } from "./queue";
 
 /**
@@ -41,7 +43,8 @@ export async function renderDirector(job: RenderRow, ctl: JobControl) {
       "--permission-mode", "acceptEdits", "--allowedTools", "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,TodoWrite"];
     const child = spawn(env.director.claudeBin, args, {
       cwd: dir,
-      env: { ...process.env, LEMO_OPUSCAR_HOME: env.lemoHome, ANTHROPIC_API_KEY: env.keys.anthropic, DISABLE_AUTOUPDATER: "1", CI: "1" },
+      // Only what Claude Code and the library need: the script text reaches this shell, so never hand it our secrets.
+      env: { ...pick(process.env, ["PATH", "HOME", "LANG", "TMPDIR", "PYTHON_BIN", "CLAUDE_CONFIG_DIR"]), LEMO_OPUSCAR_HOME: env.lemoHome, ANTHROPIC_API_KEY: env.keys.anthropic, DISABLE_AUTOUPDATER: "1", CI: "1" },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });

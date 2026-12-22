@@ -1,5 +1,5 @@
 import "./load-env";
-import { env } from "../lib/env";
+import { assertProductionConfig, env } from "../lib/env";
 import { pool } from "../lib/db";
 import { captureError, track } from "../lib/analytics";
 import { recordCost } from "../lib/costs";
@@ -64,6 +64,7 @@ async function postLoop() {
 }
 
 async function main() {
+  assertProductionConfig();
   const sweep = async () => { await failStale(15); await refundRenders(); await failStalePosts(); };
   await sweep();
   setInterval(() => sweep().catch((e) => console.error("sweep failed", e)), 60_000).unref();

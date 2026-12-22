@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup of Reels Studio on a Mac. Run from anywhere: sh ~/Documents/Work/Stock/Reels/app/scripts/setup-mac.sh
+# One-time setup of Reels Studio on a Mac. Run from anywhere, e.g. from the repository folder: sh app/scripts/setup-mac.sh
 # Needs Homebrew. Uses the Lemo-Opuscar library next to this app (../lemo-opuscar) for the free voices.
 set -e
 APP=$(cd "$(dirname "$0")/.." && pwd)
