@@ -46,12 +46,17 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       console.error(e);
       const req = args[0] instanceof Request ? args[0] : undefined;
       captureError(e, { path: req ? new URL(req.url).pathname : undefined, method: req?.method });
-      return NextResponse.json({ error: e instanceof Error ? e.message : (await getT()).errors.generic }, { status: 500 });
+      return NextResponse.json({ error: (await getT()).errors.generic }, { status: 500 });
     }
   };
 }
 
-/** The visitor's IP for rate limits on public routes (first X-Forwarded-For hop, set by the load balancer). */
-export function clientIp(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+/**
+ * The visitor's IP for rate limits on public routes. Clients can put anything at the start of X-Forwarded-For,
+ * so take the address our own proxies appended: the TRUSTED_PROXY_HOPS-th from the end.
+ */
+export function clientIp(req: Request, hops = env.proxyHops): string {
+  if (hops === 0) return "unknown";
+  const chain = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return chain[chain.length - hops] ?? "unknown";
 }

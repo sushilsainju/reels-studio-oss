@@ -8,6 +8,10 @@ export const env = {
   root,
   databaseUrl: process.env.DATABASE_URL ?? "postgres://localhost:5432/reels",
   appUrl: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+  /** Proxies in front of the app that append to X-Forwarded-For (1 = one load balancer). 0: ignore the header. */
+  proxyHops: Math.max(0, Number(process.env.TRUSTED_PROXY_HOPS ?? 1) || 0),
+  /** Load balancer IPs or CIDR ranges, for Better Auth's sign-in rate limits. */
+  trustedProxies: list(process.env.TRUSTED_PROXIES),
   adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
   /** SIGNUP_ENABLED: 1 (default) anyone, 0 nobody, invite: only with an invite code (private beta). */
   signupMode: (process.env.SIGNUP_ENABLED === "0" ? "closed" : process.env.SIGNUP_ENABLED === "invite" ? "invite" : "open") as "open" | "closed" | "invite",
@@ -108,6 +112,14 @@ export const env = {
     concurrency: Number(process.env.DIRECTOR_CONCURRENCY ?? 1),
   },
 };
+
+/** Called when the web server and the worker start: in production, refuse to run on defaults that are only safe locally. */
+export function assertProductionConfig() {
+  if (process.env.NODE_ENV !== "production") return;
+  const missing = ["DATABASE_URL", "BETTER_AUTH_URL"].filter((k) => !process.env[k]);
+  if (missing.length) throw new Error(`Missing required settings: ${missing.join(", ")}`);
+  if ((process.env.BETTER_AUTH_SECRET ?? "").length < 32) throw new Error("BETTER_AUTH_SECRET must be set to at least 32 random characters (openssl rand -base64 32)");
+}
 
 export function directorAllowedFor(email: string | null | undefined) {
   if (!env.director.enabled) return false;
