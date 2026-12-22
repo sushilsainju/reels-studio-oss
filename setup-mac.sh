@@ -3,7 +3,7 @@
 # Installs what the Lemo-Opuscar library needs (Node 20+, ffmpeg 7+, uv for Python 3.12),
 # then the library's core and voice packages (about 1 GB, a few minutes the first time).
 #
-#   sh ~/Documents/Work/Stock/Reels/setup-mac.sh
+#   sh setup-mac.sh        (from the repository folder; it works from anywhere)
 #
 # Safe to run again: it skips what is already installed.
 set -e

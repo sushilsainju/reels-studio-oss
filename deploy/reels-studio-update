@@ -3,7 +3,7 @@
 # to ghcr.io, and restarts the containers only when something changed. Run by launchd every 5 minutes
 # (~/Library/LaunchAgents/com.reels-studio.autoupdate.plist); safe to run by hand at any time.
 set -u
-REPO="$HOME/Documents/Work/reels-studio"
+REPO="__REPO__"   # filled in by the install command (deploy/README.md) with the clone's path
 APP="$REPO/app"
 IMAGE="ghcr.io/sushilsainju/reels-studio:latest"
 LOG="$HOME/Library/Logs/reels-studio-update.log"

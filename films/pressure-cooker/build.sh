@@ -2,7 +2,7 @@
 # One command: प्रेसर कुकरको सिट्ठी किन बज्छ? (Line-Art Cutaway, 1080x1920, 24 fps)
 #   sh build.sh      voice (if missing) → check → timeline → events → picture → mix → master → subtitles → poster
 set -e
-LIB=~/Documents/Work/Stock/Reels/lemo-opuscar
+LIB=$(cd "$(dirname "$0")/../../lemo-opuscar" && pwd)   # absolute: the steps below cd into it
 export LIB
 HERE=$(cd "$(dirname "$0")" && pwd)
 PY="$LIB/.venv/bin/python"
